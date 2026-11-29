@@ -10,6 +10,10 @@
 
 ---
 
+## Decisión técnica
+
+La integración de Highlight.js queda registrada en [ADR-0006 — Resaltado de bloques de código](../adr/0006-highlight-js.md).
+
 ## Objetivo
 
 Ampliar la experiencia de lectura del Viewer resaltando sintaxis en bloques de código cercados cuando el lenguaje indicado sea compatible con Highlight.js.

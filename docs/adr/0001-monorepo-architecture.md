@@ -101,7 +101,7 @@ packages/
     md-engine/
 ```
 
-El objetivo es que este paquete no dependa de Chromium.
+El objetivo es que este paquete no dependa de Chromium ni de sus APIs específicas. El alcance reutilizable se refiere a la lógica de producto; las dependencias de runtime de cada implementación deben quedar documentadas.
 
 ---
 
@@ -131,6 +131,8 @@ El objetivo es que este paquete no dependa de Chromium.
 ```
 
 ---
+
+> El diagrama anterior representa la evolución objetivo; el parser, el resaltado y los renderizadores adicionales se incorporan cuando cada sprint los implementa. No implica que todas esas capacidades estuvieran presentes al aprobar este ADR.
 
 # Tecnologías seleccionadas
 
@@ -225,6 +227,6 @@ Esta decisión establece la base arquitectónica del proyecto MD Studio y servir
 # ADR relacionados
 
 - ADR-0002: Selección de Lit como framework UI.
-- ADR-0003: Arquitectura basada en plugins.
-- ADR-0004: Estrategia de renderizado Markdown.
-- ADR-0005: Integración con Manifest V3.
+- ADR-0003: Adopción de Manifest Version 3.
+- ADR-0004: Motor Markdown independiente.
+- ADR-0005: Selección del parser Markdown.

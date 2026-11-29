@@ -210,12 +210,12 @@ pnpm typecheck
 
 ## ADR
 
-- ADR-0001 — Monorepo
-- ADR-0002 — Lit
-- ADR-0003 — Manifest V3
-- ADR-0004 — Markdown Engine
-
----
+- [ADR-0001 — Monorepo](docs/adr/0001-monorepo-architecture.md)
+- [ADR-0002 — Lit](docs/adr/0002-lit.md)
+- [ADR-0003 — Manifest V3](docs/adr/0003-manifest-v3.md)
+- [ADR-0004 — Markdown Engine](docs/adr/0004-md-engine.md)
+- [ADR-0005 — Parser Markdown](docs/adr/0005-markdown-parser.md)
+- [ADR-0006 — Highlight.js](docs/adr/0006-highlight-js.md)
 
 ## Manuales
 
