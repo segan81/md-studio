@@ -229,13 +229,14 @@ pnpm typecheck
 
 ## Roadmap
 
-- Product Vision
-- Sprint 00
-- Sprint 01
-- Product Backlog
-- Changelog
-
----
+- [Product Vision](docs/roadmap/vision.md)
+- [Sprint 00](docs/roadmap/sprint-00.md)
+- [Sprint 01](docs/roadmap/sprint-01.md)
+- [Sprint 02](docs/roadmap/sprint-02.md)
+- [Sprint 03](docs/roadmap/sprint-03.md)
+- [Sprint 04](docs/roadmap/sprint-04.md)
+- [Product Backlog](docs/roadmap/backlog.md)
+- [Changelog](docs/roadmap/changelog.md)
 
 # 🧭 Roadmap
 
