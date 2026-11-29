@@ -32,7 +32,7 @@ Documento renderizado
 
 # 2. Estado de implementación (corte 2026-11-29)
 
-La implementación inicial del flujo Markdown está conectada en la rama `feature/sprint-02-markdown-engine`. El commit base revisado fue `42fb3a0`; los cambios descritos aquí están en el árbol de trabajo local.
+La implementación del flujo Markdown quedó registrada en `feature/sprint-02-markdown-engine`, cuyo commit de cierre publicado es `41228a4`. El commit `42fb3a0` fue la base de trabajo revisada; los commits `e4b1b93` y `41228a4` contienen la implementación y el cierre documentado. Sprint 03 parte de `41228a4`.
 
 ## Implementado
 
@@ -54,6 +54,6 @@ La implementación inicial del flujo Markdown está conectada en la rama `featur
 
 ## Evidencia de repositorio
 
-El trabajo parte de la rama `feature/sprint-02-markdown-engine`, commit base `42fb3a0`. En la inspección inicial, `git status` mostraba sin seguimiento `packages/md-engine/src/types/` y `docs/adr/0005-markdown-parser.md`; estos archivos no formaban parte del commit base.
+La evidencia de archivos sin seguimiento (`packages/md-engine/src/types/` y `docs/adr/0005-markdown-parser.md`) corresponde a la inspección histórica del commit base `42fb3a0`, no al estado actual de la rama. El resultado final está publicado en `41228a4`; la rama Sprint 03 desciende de ese commit.
 
 <!-- MARK: SPRINT-02-IMPLEMENTATION-STATUS-END -->

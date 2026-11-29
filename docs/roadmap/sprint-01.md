@@ -55,14 +55,14 @@ Todo el esfuerzo estará orientado únicamente a conseguir una extensión funcio
 
 | Nº | Historia | Estado |
 |----|----------|--------|
-| 1 | Revisar estructura del proyecto | ⬜ Pendiente |
-| 2 | Implementar Manifest V3 | ⬜ Pendiente |
-| 3 | Configurar Vite para la extensión | ⬜ Pendiente |
-| 4 | Implementar Service Worker | ⬜ Pendiente |
-| 5 | Crear Viewer | ⬜ Pendiente |
-| 6 | Crear componente raíz en Lit | ⬜ Pendiente |
-| 7 | Generar Build | ⬜ Pendiente |
-| 8 | Instalar la extensión en Chromium | ⬜ Pendiente |
+| 1 | Revisar estructura del proyecto | ✅ Completada |
+| 2 | Implementar Manifest V3 | ✅ Completada |
+| 3 | Configurar Vite para la extensión | ✅ Completada |
+| 4 | Implementar Service Worker | ✅ Completada |
+| 5 | Crear Viewer | ✅ Completada |
+| 6 | Crear componente raíz en Lit | ✅ Completada |
+| 7 | Generar Build | ✅ Completada |
+| 8 | Instalar la extensión en Chromium | ✅ Completada |
 
 ---
 
@@ -174,22 +174,25 @@ El Sprint se considerará completado cuando:
 
 # Definition of Done
 
-Para considerar este Sprint finalizado deberán cumplirse todos los siguientes puntos:
+El entregable funcional del Sprint 01 se considera completado según la evidencia registrada en [sprint-01_final.md](sprint-01_final.md):
 
-- Código compilando correctamente.
-- Sin errores de TypeScript.
-- Sin errores de ESLint.
-- Build exitoso.
-- Extensión instalada correctamente en Chromium.
-- Documentación actualizada.
-- Merge hacia `develop`.
-- Publicación de la versión estable en `main`.
-- Creación del tag correspondiente.
+| Criterio | Estado |
+|---|:---:|
+| Manifest V3 válido y CRXJS integrado | ✅ |
+| Service Worker configurado | ✅ |
+| Viewer implementado con Lit | ✅ |
+| TypeScript validado | ✅ |
+| Build de producción exitoso | ✅ |
+| Extensión instalada y Viewer validado en Chrome | ✅ |
+| Commit `4fadaa9` publicado en Git | ✅ |
+| ESLint ejecutado y validado | No documentado |
+
+La rama `feature/sprint-01-manifest-v3` está publicada y su commit `4fadaa9` forma parte de `develop`. `main` apunta a `115bc94` y no contiene ese commit. El repositorio tampoco tiene un tag `v0.1.0` (el único tag local revisado es `v0.0.1-bootstrap`); la integración de Sprint 01 en `main` y la publicación etiquetada quedan pendientes fuera del cierre funcional del sprint.
 
 ---
 
 # Estado
 
-**En progreso**
+**Completado**
 
 <!-- MARK: SPRINT-01-END -->

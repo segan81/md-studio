@@ -1,17 +1,13 @@
-Perfecto. Para mantener la misma disciplina del Sprint 01, el **Sprint 02** debe centrarse en el primer comportamiento real del producto: **recibir Markdown y renderizarlo en el Viewer**.
+# Plan inicial del Sprint 02
 
-Te dejo el documento listo para publicar como:
+> Este documento conserva el alcance y los criterios previstos al inicio. El estado final y las evidencias se mantienen en [sprint-02.md](sprint-02.md).
 
-```text
-docs/roadmap/sprint-02.md
-```
-
-````markdown
 # Sprint 02 — Primer flujo Markdown
 
 <!-- MARK: SPRINT-02-START -->
 
-> **Estado:** Completado
+> **Tipo:** Plan inicial (histórico)
+> **Estado del Sprint:** Completado; consultar [sprint-02.md](sprint-02.md) para el resultado y la evidencia vigentes.
 > **Versión objetivo:** 0.2.0  
 > **Rama:** `feature/sprint-02-markdown-engine`  
 > **Producto:** MD Studio — Chrome Extension  
@@ -743,23 +739,3 @@ Al finalizar el Sprint 02:
 **Objetivo del Sprint 02: convertir MD Studio de una extensión ejecutable en un visor Markdown funcional.**
 
 <!-- MARK: SPRINT-02-END -->
-
-````
-
-### Resumen del Sprint 02
-
-La diferencia fundamental respecto al Sprint 01 es esta:
-
-**Sprint 01**
-
-```text
-Chrome → Extension → Viewer
-````
-
-**Sprint 02**
-
-```text
-Markdown → md-engine → Viewer → Chrome
-```
-
-Y mantendría el Sprint 02 deliberadamente pequeño. **Primero necesitamos demostrar que el flujo Markdown funciona de extremo a extremo; después ampliamos compatibilidad.** No tiene sentido construir Mermaid, plugins, TOC y media docena de capas antes de conseguir que un `# Hola mundo` se renderice bien.
