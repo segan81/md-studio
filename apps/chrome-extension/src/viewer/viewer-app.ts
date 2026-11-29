@@ -70,6 +70,38 @@ export class ViewerApp extends LitElement {
       background: transparent;
     }
 
+
+    article .hljs-comment,
+    article .hljs-quote {
+      color: #8b949e;
+      font-style: italic;
+    }
+
+    article .hljs-keyword,
+    article .hljs-selector-tag,
+    article .hljs-literal {
+      color: #ff7b72;
+    }
+
+    article .hljs-string,
+    article .hljs-doctag,
+    article .hljs-regexp {
+      color: #a5d6ff;
+    }
+
+    article .hljs-number,
+    article .hljs-attr,
+    article .hljs-attribute,
+    article .hljs-variable {
+      color: #79c0ff;
+    }
+
+    article .hljs-title,
+    article .hljs-title.function_,
+    article .hljs-built_in,
+    article .hljs-type {
+      color: #d2a8ff;
+    }
     article blockquote {
       margin-left: 0;
       padding-left: 1rem;

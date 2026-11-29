@@ -42,3 +42,19 @@ test("rechaza enlaces con protocolo javascript", () => {
 
   assert.doesNotMatch(html, /<a\b[^>]*href=["']?javascript:/i);
 });
+
+test("resalta bloques de código cuando el lenguaje está soportado", () => {
+  const html = engine.render('```ts\nconst greeting: string = "Hola";\n```');
+
+  assert.match(html, /class="language-ts"/);
+  assert.match(html, /class="hljs-keyword">const<\/span>/);
+  assert.match(html, /class="hljs-string"/);
+});
+
+test("conserva como texto escapado los bloques con lenguaje desconocido", () => {
+  const html = engine.render("```lenguaje-inexistente\n<texto>\n```");
+
+  assert.match(html, /class="language-lenguaje-inexistente"/);
+  assert.match(html, /&lt;texto&gt;/);
+  assert.doesNotMatch(html, /class="hljs-/);
+});
