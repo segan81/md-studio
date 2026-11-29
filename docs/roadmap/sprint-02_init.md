@@ -11,7 +11,7 @@ docs/roadmap/sprint-02.md
 
 <!-- MARK: SPRINT-02-START -->
 
-> **Estado:** Planificado  
+> **Estado:** Completado
 > **Versión objetivo:** 0.2.0  
 > **Rama:** `feature/sprint-02-markdown-engine`  
 > **Producto:** MD Studio — Chrome Extension  
@@ -529,21 +529,21 @@ El Sprint 02 estará terminado cuando se cumplan todos los siguientes criterios:
 
 | Criterio                                 | Estado |
 | ---------------------------------------- | :----: |
-| `@md-studio/md-engine` implementado      |    ⬜   |
-| API `MarkdownEngine` disponible          |    ⬜   |
-| Markdown → HTML funcionando              |    ⬜   |
-| Viewer consume `md-engine`               |    ⬜   |
-| Lit renderiza HTML generado              |    ⬜   |
-| Encabezados funcionan                    |    ⬜   |
-| Párrafos funcionan                       |    ⬜   |
-| Listas funcionan                         |    ⬜   |
-| Enlaces funcionan                        |    ⬜   |
-| Código funciona                          |    ⬜   |
-| Pruebas básicas implementadas            |    ⬜   |
-| TypeScript sin errores                   |    ⬜   |
-| Build exitoso                            |    ⬜   |
-| Extensión instalable en Chrome           |    ⬜   |
-| Documento Markdown renderizado en Chrome |    ⬜   |
+| `@md-studio/md-engine` implementado      |    ✅   |
+| API `MarkdownEngine` disponible          |    ✅   |
+| Markdown → HTML funcionando              |    ✅   |
+| Viewer consume `md-engine`               |    ✅   |
+| Lit renderiza HTML generado              |    ✅   |
+| Encabezados funcionan                    |    ✅   |
+| Párrafos funcionan                       |    ✅   |
+| Listas funcionan                         |    ✅   |
+| Enlaces funcionan                        |    ✅   |
+| Código funciona                          |    ✅   |
+| Pruebas básicas implementadas            |    ✅   |
+| TypeScript sin errores                   |    ✅   |
+| Build exitoso                            |    ✅   |
+| Extensión instalable en Chrome           |    ✅   |
+| Documento Markdown renderizado en Chrome |    ✅   |
 
 ---
 

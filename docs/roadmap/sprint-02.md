@@ -2,7 +2,7 @@
 
 <!-- MARK: SPRINT-02-START -->
 
-> **Estado:** En progreso
+> **Estado:** Completado
 > **Versión objetivo:** 0.2.0  
 > **Rama:** `feature/sprint-02-markdown-engine`  
 > **Producto:** MD Studio — Chrome Extension  
@@ -45,7 +45,7 @@ La implementación inicial del flujo Markdown está conectada en la rama `featur
 - `pnpm --filter chrome-extension typecheck` terminó correctamente.
 - Validación manual en Chrome completada: la extensión se cargó y `viewer.html` mostró la muestra con encabezados, lista, enlace, cita y bloque de código.
 
-## Pendiente
+## Próximos pasos (fuera del Sprint 02)
 
 
 - Ampliar la cobertura de Markdown y pruebas de seguridad según avance el motor.
