@@ -13,6 +13,7 @@ import {
 
 const markdownEngine = new MarkdownEngine();
 const searchBlockSelector = "p,h1,h2,h3,h4,h5,h6,li,pre,blockquote,td,th,dt,dd";
+const wordPattern = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
 const exampleMarkdown = `# MD Studio
 
 Este documento Markdown está siendo procesado por **@md-studio/md-engine** y mostrado en el Viewer.
@@ -30,6 +31,31 @@ const html = engine.render("# Hola");
 \`\`\`
 `;
 
+function getUtf8Size(text: string): number {
+  return new TextEncoder().encode(text).byteLength;
+}
+
+function countWords(text: string): number {
+  return text.match(wordPattern)?.length ?? 0;
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+
+  const units = ["KB", "MB", "GB", "TB"];
+  let size = bytes;
+  let unitIndex = -1;
+
+  while (size >= 1024 && unitIndex < units.length - 1) {
+    size /= 1024;
+    unitIndex += 1;
+  }
+
+  return `${size.toLocaleString("es-CO", { maximumFractionDigits: 1 })} ${units[unitIndex]}`;
+}
+
 @customElement("md-viewer")
 export class ViewerApp extends LitElement {
   @state()
@@ -42,6 +68,12 @@ export class ViewerApp extends LitElement {
   private documentUrl = "";
 
   @state()
+  private documentSizeBytes = getUtf8Size(exampleMarkdown);
+
+  @state()
+  private documentSizeIsExact = false;
+
+  @state()
   private fileError = "";
 
   @state()
@@ -52,6 +84,12 @@ export class ViewerApp extends LitElement {
 
   @state()
   private isTocVisible = true;
+
+  @state()
+  private isRibbonExpanded = true;
+
+  @state()
+  private activeReviewTool: "search" | "properties" | null = null;
 
   @state()
   private searchQuery = "";
@@ -124,6 +162,7 @@ export class ViewerApp extends LitElement {
       this.lastActiveSearchMatch = this.activeSearchMatch;
       void this.updateComplete.then(() => this.updateSearchHighlights());
     }
+
   }
 
   protected firstUpdated(): void {
@@ -372,12 +411,30 @@ export class ViewerApp extends LitElement {
         markdown?: unknown;
         documentName?: unknown;
         documentUrl?: unknown;
+        documentSizeBytes?: unknown;
+        documentSizeIsExact?: unknown;
       } | undefined;
 
       if (
         typeof document?.markdown !== "string"
         || typeof document.documentName !== "string"
         || (document.documentUrl !== undefined && typeof document.documentUrl !== "string")
+        || (
+          document.documentSizeBytes !== undefined
+          && (
+            typeof document.documentSizeBytes !== "number"
+            || !Number.isSafeInteger(document.documentSizeBytes)
+            || document.documentSizeBytes < 0
+          )
+        )
+        || (
+          document.documentSizeIsExact !== undefined
+          && typeof document.documentSizeIsExact !== "boolean"
+        )
+        || (
+          document.documentSizeIsExact === true
+          && typeof document.documentSizeBytes !== "number"
+        )
       ) {
         this.fileError = "No se encontró el documento que se iba a compilar. Vuelve a intentarlo desde el menú.";
       } else {
@@ -385,6 +442,10 @@ export class ViewerApp extends LitElement {
         this.markdown = document.markdown;
         this.documentName = document.documentName;
         this.documentUrl = typeof document.documentUrl === "string" ? document.documentUrl : "";
+        this.documentSizeBytes = typeof document.documentSizeBytes === "number"
+          ? document.documentSizeBytes
+          : getUtf8Size(document.markdown);
+        this.documentSizeIsExact = document.documentSizeIsExact === true;
         this.fileError = "";
       }
     } catch (error) {
@@ -485,37 +546,202 @@ export class ViewerApp extends LitElement {
 
     .viewer-toolbar,
     .file-error {
-      max-width: 860px;
+      max-width: 1200px;
       margin: 0 auto 1rem;
     }
 
     .viewer-toolbar {
-      display: flex;
-      flex-direction: column;
-      gap: 0.7rem;
       box-sizing: border-box;
-      max-width: none;
-      margin: 0 0 0.8rem;
-      padding: 0.8rem;
       border: 1px solid var(--viewer-border);
       border-radius: 8px;
       background: var(--viewer-surface);
+      box-shadow: 0 2px 6px var(--viewer-shadow);
     }
 
-    .viewer-toolbar-controls {
+    .legacy-toolbar {
+      display: none;
+    }
+
+    .ribbon-titlebar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
+      min-height: 2.75rem;
+      padding: 0.35rem 0.85rem;
+    }
+
+    .ribbon-document {
+      min-width: 0;
     }
 
     .document-name {
+      display: block;
       min-width: 0;
-      color: var(--viewer-muted);
-      font-size: 0.8rem;
+      color: var(--viewer-heading);
+      font-size: 0.95rem;
+      font-weight: 600;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .document-url {
+      display: block;
+      margin-top: 0.1rem;
+      color: var(--viewer-muted);
+      font-size: 0.7rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ribbon-app-name {
+      flex: 0 0 auto;
+      color: var(--viewer-muted);
+      font-size: 0.8rem;
+    }
+
+    .ribbon-tabs {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      min-height: 2.5rem;
+      padding: 0 0.65rem;
+      border-top: 1px solid var(--viewer-border);
+      border-bottom: 1px solid var(--viewer-border);
+    }
+
+    .ribbon-tab {
+      align-self: stretch;
+      padding: 0 0.85rem;
+      border: 0;
+      border-bottom: 2px solid var(--viewer-focus);
+      background: transparent;
+      color: var(--viewer-foreground);
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.85rem;
+    }
+
+    .ribbon-tab:focus-visible,
+    .ribbon-toggle:focus-visible,
+    .review-command:focus-visible {
+      outline: 2px solid var(--viewer-focus);
+      outline-offset: -2px;
+    }
+
+    .ribbon-toggle {
+      display: inline-grid;
+      width: 2rem;
+      height: 2rem;
+      margin-left: auto;
+      place-items: center;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--viewer-muted);
+      cursor: pointer;
+    }
+
+    .ribbon-toggle:hover,
+    .review-command:hover,
+    .review-command[aria-pressed="true"] {
+      background: var(--viewer-surface-hover);
+      color: var(--viewer-foreground);
+    }
+
+    .ribbon-toggle svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    .ribbon-content {
+      display: flex;
+      align-items: stretch;
+      gap: 0.75rem;
+      min-height: 6rem;
+      padding: 0.55rem 0.7rem;
+    }
+
+    .ribbon-content[hidden] {
+      display: none;
+    }
+
+    .review-commands {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: flex-start;
+      gap: 0.25rem;
+      padding-right: 0.75rem;
+      border-right: 1px solid var(--viewer-border);
+    }
+
+    .review-command {
+      display: grid;
+      min-width: 4.5rem;
+      min-height: 4.5rem;
+      align-content: center;
+      justify-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--viewer-foreground);
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.75rem;
+    }
+
+    .review-command[aria-pressed="true"] {
+      border-color: var(--viewer-border);
+    }
+
+    .review-command svg {
+      width: 1.35rem;
+      height: 1.35rem;
+    }
+
+    .review-tool-panel {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0.1rem 0.5rem;
+    }
+
+    .review-tool-panel[hidden] {
+      display: none;
+    }
+
+    .properties-panel {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+      gap: 0.75rem 1rem;
+      align-content: center;
+      min-height: 4.5rem;
+      margin: 0;
+    }
+
+    .property-item {
+      min-width: 0;
+    }
+
+    .property-item dt {
+      margin-bottom: 0.2rem;
+      color: var(--viewer-muted);
+      font-size: 0.7rem;
+    }
+
+    .property-item dd {
+      margin: 0;
+      color: var(--viewer-foreground);
+      font-size: 0.85rem;
+      overflow-wrap: anywhere;
+    }
+
+    .document-search {
+      max-width: 38rem;
+      padding-top: 0.15rem;
     }
 
     .viewer-menu {
@@ -526,9 +752,9 @@ export class ViewerApp extends LitElement {
     .viewer-menu summary {
       display: inline-flex;
       align-items: center;
-      min-height: 2.5rem;
+      min-height: 2rem;
       box-sizing: border-box;
-      padding: 0 0.9rem;
+      padding: 0 0.65rem;
       border: 1px solid var(--viewer-border);
       border-radius: 6px;
       background: var(--viewer-surface);
@@ -555,13 +781,14 @@ export class ViewerApp extends LitElement {
     }
 
     .menu-options {
-      position: static;
+      position: absolute;
+      top: calc(100% + 0.4rem);
+      right: 0;
       z-index: 10;
-      width: 100%;
-      min-width: 0;
+      width: 15rem;
+      max-width: calc(100vw - 3rem);
       box-sizing: border-box;
       overflow: hidden;
-      margin-top: 0.4rem;
       padding: 0.25rem;
       border: 1px solid var(--viewer-border);
       border-radius: 8px;
@@ -667,10 +894,17 @@ export class ViewerApp extends LitElement {
     }
 
     .document-search {
-      margin-bottom: 1rem;
+      min-width: 0;
     }
 
-    .search-label,
+    .search-label {
+      display: block;
+      margin: 0 0 0.25rem;
+      color: var(--viewer-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
     .toc-title {
       display: block;
       margin: 0 0 0.5rem;
@@ -921,6 +1155,36 @@ export class ViewerApp extends LitElement {
         gap: 1rem;
       }
 
+      .ribbon-titlebar {
+        gap: 0.5rem;
+        padding: 0.35rem 0.55rem;
+      }
+
+      .ribbon-app-name {
+        display: none;
+      }
+
+      .ribbon-content {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .review-commands {
+        width: 100%;
+        padding: 0 0 0.4rem;
+        border-right: 0;
+        border-bottom: 1px solid var(--viewer-border);
+      }
+
+      .review-tool-panel {
+        flex-basis: 100%;
+        padding: 0;
+      }
+
+      .properties-panel {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
       .navigation-panel {
         position: static;
         width: 100%;
@@ -959,6 +1223,8 @@ export class ViewerApp extends LitElement {
       this.markdown = markdown;
       this.documentName = file.name;
       this.documentUrl = "";
+      this.documentSizeBytes = file.size;
+      this.documentSizeIsExact = true;
       this.fileError = "";
     } catch {
       this.fileError = `No se pudo leer “${file.name}”.`;
@@ -973,8 +1239,75 @@ export class ViewerApp extends LitElement {
     this.markdown = exampleMarkdown;
     this.documentName = "Índice de MD Studio";
     this.documentUrl = "";
+    this.documentSizeBytes = getUtf8Size(exampleMarkdown);
+    this.documentSizeIsExact = false;
     this.fileError = "";
     this.renderRoot.querySelector("details")?.removeAttribute("open");
+  }
+
+  private renderViewerMenu() {
+    return html`
+      <details class="viewer-menu">
+        <summary aria-label="Abrir menú de acciones del Viewer">Menú</summary>
+        <div class="menu-options">
+          <label class="menu-option">
+            Abrir archivo
+            <input
+              type="file"
+              accept=".md,.MD,.markdown,.MARKDOWN,text/markdown,text/plain"
+              aria-label="Abrir archivo Markdown"
+              @change=${this.handleFileSelect}
+            />
+          </label>
+          <button class="menu-option" type="button" @click=${this.showExtensionIndex}>
+            Ver índice de la extensión
+          </button>
+          <div class="theme-options" role="radiogroup" aria-label="Tema de lectura">
+            <label class="theme-radio" title="Sistema: seguir la apariencia del sistema operativo">
+              <input
+                type="radio"
+                name="viewer-theme-mode"
+                value="system"
+                aria-label="Sistema"
+                .checked=${this.themeMode === "system"}
+                @change=${this.handleThemeChange}
+              />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="13" rx="2" />
+                <path d="M8 21h8M12 17v4" />
+              </svg>
+            </label>
+            <label class="theme-radio" title="Claro: usar una apariencia clara">
+              <input
+                type="radio"
+                name="viewer-theme-mode"
+                value="light"
+                aria-label="Claro"
+                .checked=${this.themeMode === "light"}
+                @change=${this.handleThemeChange}
+              />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3 1.42-1.42" />
+              </svg>
+            </label>
+            <label class="theme-radio" title="Oscuro: usar una apariencia oscura">
+              <input
+                type="radio"
+                name="viewer-theme-mode"
+                value="dark"
+                aria-label="Oscuro"
+                .checked=${this.themeMode === "dark"}
+                @change=${this.handleThemeChange}
+              />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+              </svg>
+            </label>
+          </div>
+        </div>
+      </details>
+    `;
   }
 
   private navigateToHeading(event: MouseEvent, headingId: string): void {
@@ -986,108 +1319,106 @@ export class ViewerApp extends LitElement {
 
   render() {
     const renderedDocument = markdownEngine.renderDocument(this.markdown);
-    const documentLocation = this.documentUrl || this.documentName;
+    const renderedText = new DOMParser()
+      .parseFromString(renderedDocument.html, "text/html")
+      .body.textContent ?? "";
+    const documentWordCount = countWords(renderedText);
+    const documentCharacterCount = Array.from(renderedText).length;
 
     return html`
       ${this.themeError ? html`<p class="file-error" role="alert">${this.themeError}</p>` : ""}
       ${this.fileError ? html`<p class="file-error" role="alert">${this.fileError}</p>` : ""}
-      <div class="document-layout">
-        <aside class="navigation-panel" aria-label="Navegación del documento">
-          <div class="viewer-toolbar">
-            <div class="viewer-toolbar-controls">
-              <span class="document-name" title=${documentLocation}>${documentLocation}</span>
-              <details class="viewer-menu">
-                <summary>Menú</summary>
-                <div class="menu-options">
-                  <label class="menu-option">
-                    Abrir archivo
-                    <input
-                      type="file"
-                      accept=".md,.MD,.markdown,.MARKDOWN,text/markdown,text/plain"
-                      aria-label="Abrir archivo Markdown"
-                      @change=${this.handleFileSelect}
-                    />
-                  </label>
-                  <button class="menu-option" type="button" @click=${this.showExtensionIndex}>
-                    Ver índice de la extensión
-                  </button>
-                  <div class="theme-options" role="radiogroup" aria-label="Tema de lectura">
-                    <label class="theme-radio" title="Sistema: seguir la apariencia del sistema operativo">
-                      <input
-                        type="radio"
-                        name="viewer-theme-mode"
-                        value="system"
-                        aria-label="Sistema"
-                        .checked=${this.themeMode === "system"}
-                        @change=${this.handleThemeChange}
-                      />
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <rect x="3" y="4" width="18" height="13" rx="2" />
-                        <path d="M8 21h8M12 17v4" />
-                      </svg>
-                    </label>
-                    <label class="theme-radio" title="Claro: usar una apariencia clara">
-                      <input
-                        type="radio"
-                        name="viewer-theme-mode"
-                        value="light"
-                        aria-label="Claro"
-                        .checked=${this.themeMode === "light"}
-                        @change=${this.handleThemeChange}
-                      />
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <circle cx="12" cy="12" r="4" />
-                        <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
-                      </svg>
-                    </label>
-                    <label class="theme-radio" title="Oscuro: usar una apariencia oscura">
-                      <input
-                        type="radio"
-                        name="viewer-theme-mode"
-                        value="dark"
-                        aria-label="Oscuro"
-                        .checked=${this.themeMode === "dark"}
-                        @change=${this.handleThemeChange}
-                      />
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
-                      </svg>
-                    </label>
-                  </div>
-                </div>
-              </details>
-            </div>
+      <div class="viewer-toolbar">
+        <div class="ribbon-titlebar">
+          <div class="ribbon-document">
+            <span class="document-name" title=${this.documentName}>${this.documentName}</span>
+            ${this.documentUrl
+              ? html`<span class="document-url" title=${this.documentUrl}>${this.documentUrl}</span>`
+              : ""}
           </div>
-
-          <section class="document-search" aria-label="Buscar en el documento">
-            <label class="search-label" for="document-search-input">Buscar</label>
+          <span class="ribbon-app-name">MD Studio</span>
+          ${this.renderViewerMenu()}
+        </div>
+        <div class="ribbon-tabs">
+          <div role="tablist" aria-label="Pestañas de herramientas">
+            <button
+              class="ribbon-tab"
+              id="review-tab"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="review-ribbon-content"
+            >Revisar</button>
+          </div>
+          <button
+            class="ribbon-toggle"
+            type="button"
+            aria-controls="review-ribbon-content"
+            aria-expanded=${String(this.isRibbonExpanded)}
+            aria-label=${this.isRibbonExpanded ? "Contraer barra de herramientas" : "Expandir barra de herramientas"}
+            title=${this.isRibbonExpanded ? "Contraer barra de herramientas" : "Expandir barra de herramientas"}
+            @click=${() => {
+              this.isRibbonExpanded = !this.isRibbonExpanded;
+            }}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              ${this.isRibbonExpanded
+                ? html`<path d="m6 15 6-6 6 6" />`
+                : html`<path d="m6 9 6 6 6-6" />`}
+            </svg>
+          </button>
+        </div>
+        <div
+          id="review-ribbon-content"
+          class="ribbon-content"
+          role="tabpanel"
+          aria-labelledby="review-tab"
+          ?hidden=${!this.isRibbonExpanded}
+        >
+          <div class="review-commands" aria-label="Herramientas de revisión">
+            <button
+              class="review-command"
+              type="button"
+              aria-label="Buscar en el documento"
+              aria-controls="review-search-panel"
+              aria-pressed=${String(this.activeReviewTool === "search")}
+              @click=${() => {
+                this.activeReviewTool = this.activeReviewTool === "search" ? null : "search";
+              }}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="10.8" cy="10.8" r="6.8" />
+                <path d="m16 16 5 5" />
+              </svg>
+              <span>Buscar</span>
+            </button>
+            <button
+              class="review-command"
+              type="button"
+              aria-label="Propiedades del documento"
+              aria-controls="review-properties-panel"
+              aria-pressed=${String(this.activeReviewTool === "properties")}
+              @click=${() => {
+                this.activeReviewTool = this.activeReviewTool === "properties" ? null : "properties";
+              }}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H20v16H5.5A1.5 1.5 0 0 1 4 18.5z" />
+                <path d="M4 18.5A1.5 1.5 0 0 1 5.5 17H20M8 8h8M8 11h6" />
+              </svg>
+              <span>Propiedades</span>
+            </button>
+          </div>
+          <section
+            id="review-search-panel"
+            class="review-tool-panel"
+            aria-label="Buscar en el documento"
+            ?hidden=${this.activeReviewTool !== "search"}
+          >
+            <label class="search-label" for="review-search-input">Buscar</label>
             <div class="search-controls">
               <input
-                id="document-search-input"
+                id="review-search-input"
                 class="search-input"
                 type="search"
                 placeholder="Texto del documento"
@@ -1143,7 +1474,125 @@ export class ViewerApp extends LitElement {
                 : "Busca texto en el documento"}
             </p>
           </section>
+          <dl
+            id="review-properties-panel"
+            class="review-tool-panel properties-panel"
+            aria-label="Propiedades del documento"
+            ?hidden=${this.activeReviewTool !== "properties"}
+          >
+            <div class="property-item">
+              <dt>Nombre</dt>
+              <dd title=${this.documentName}>${this.documentName}</dd>
+            </div>
+            <div class="property-item">
+              <dt>Tamaño</dt>
+              <dd
+                title=${this.documentSizeIsExact
+                  ? "Tamaño exacto del archivo"
+                  : "Tamaño estimado del texto Markdown disponible"}
+              >${formatFileSize(this.documentSizeBytes)}${this.documentSizeIsExact ? "" : " (estimado)"}</dd>
+            </div>
+            <div class="property-item">
+              <dt>Caracteres</dt>
+              <dd>${documentCharacterCount.toLocaleString("es-CO")}</dd>
+            </div>
+            <div class="property-item">
+              <dt>Palabras</dt>
+              <dd>${documentWordCount.toLocaleString("es-CO")}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
 
+      <div class="legacy-toolbar">
+        <details class="viewer-menu">
+          <summary>Menú</summary>
+          <div class="menu-options">
+            <label class="menu-option">
+              Abrir archivo
+              <input
+                type="file"
+                accept=".md,.MD,.markdown,.MARKDOWN,text/markdown,text/plain"
+                aria-label="Abrir archivo Markdown"
+                @change=${this.handleFileSelect}
+              />
+            </label>
+            <button class="menu-option" type="button" @click=${this.showExtensionIndex}>
+              Ver índice de la extensión
+            </button>
+            <div class="theme-options" role="radiogroup" aria-label="Tema de lectura">
+              <label class="theme-radio" title="Sistema: seguir la apariencia del sistema operativo">
+                <input
+                  type="radio"
+                  name="viewer-theme-mode"
+                  value="system"
+                  aria-label="Sistema"
+                  .checked=${this.themeMode === "system"}
+                  @change=${this.handleThemeChange}
+                />
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="4" width="18" height="13" rx="2" />
+                  <path d="M8 21h8M12 17v4" />
+                </svg>
+              </label>
+              <label class="theme-radio" title="Claro: usar una apariencia clara">
+                <input
+                  type="radio"
+                  name="viewer-theme-mode"
+                  value="light"
+                  aria-label="Claro"
+                  .checked=${this.themeMode === "light"}
+                  @change=${this.handleThemeChange}
+                />
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+                </svg>
+              </label>
+              <label class="theme-radio" title="Oscuro: usar una apariencia oscura">
+                <input
+                  type="radio"
+                  name="viewer-theme-mode"
+                  value="dark"
+                  aria-label="Oscuro"
+                  .checked=${this.themeMode === "dark"}
+                  @change=${this.handleThemeChange}
+                />
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+                </svg>
+              </label>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="document-layout">
+        <aside class="navigation-panel" aria-label="Navegación del documento">
           ${renderedDocument.headings.length
             ? html`
               <nav class="toc" aria-label="Tabla de contenido">

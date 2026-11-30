@@ -6,7 +6,7 @@
 > **Rama:** `feature/sprint-06-document-search`
 > **Producto:** MD Studio — Chrome Extension
 > **Objetivo:** Facilitar la localización de contenido y consolidar las acciones
-> del Viewer en el panel de navegación del documento.
+> y metadatos del documento en una barra superior del Viewer.
 
 ## Alcance
 
@@ -19,10 +19,15 @@
   el inicio al llegar al final y viceversa.
 - Permitir limpiar la búsqueda y usar Escape para quitar consulta y resaltados.
 - Limpiar la búsqueda al abrir otro documento o volver al índice de la extensión.
-- Integrar la barra actual del Viewer —ubicación del documento y menú de
-  acciones— dentro del panel lateral de navegación, encima de la TOC.
-- Añadir un botón hamburguesa accesible para mostrar u ocultar la lista TOC sin
-  ocultar la barra del Viewer ni la búsqueda.
+- Mostrar una cinta de herramientas inspirada en Office web: nombre del
+  documento en la cabecera, una pestaña Revisar y controles para búsqueda y
+  propiedades.
+- Permitir contraer y expandir el área de comandos de la cinta.
+- Presentar en Propiedades el nombre, tamaño, cantidad de caracteres y palabras.
+- Distinguir el tamaño exacto de archivos locales del tamaño estimado del texto
+  Markdown extraído desde una pestaña.
+- Mantener la TOC en el panel izquierdo y añadir un botón hamburguesa accesible
+  para mostrar u ocultar su lista sin ocultar la barra superior.
 - Adaptar el panel a escritorio y móvil y conservar los temas Claro, Oscuro y
   Sistema.
 - Mantener disponibles la barra y la búsqueda aunque el documento no tenga
@@ -44,8 +49,11 @@
 | Navegación anterior/siguiente con recorrido circular | ✅ |
 | Escape y control visible limpian la consulta y los resaltados | ✅ |
 | Cambiar documento reinicia el estado de búsqueda | ✅ |
-| Barra del Viewer integrada en el panel de navegación | ✅ |
-| Botón hamburguesa oculta/muestra la TOC sin ocultar barra ni búsqueda | ✅ |
+| Cinta con cabecera del documento y pestaña Revisar | ✅ |
+| Herramientas Buscar y Propiedades en la pestaña Revisar | ✅ |
+| Contraer y expandir la cinta con indicadores accesibles | ✅ |
+| Propiedades con nombre, tamaño, caracteres y palabras | ✅ |
+| Botón hamburguesa oculta/muestra la TOC del panel izquierdo | ✅ |
 | Diseño responsive, tres temas y controles accesibles por teclado | ⏳ |
 | Barra y búsqueda disponibles si el documento no tiene encabezados | ✅ |
 | Pruebas del motor, build y typecheck pasan | ✅ |
@@ -56,8 +64,12 @@
 
 - Implementados el buscador, resaltado, contador, navegación circular y limpieza
   al cambiar de documento.
-- Integrada la barra de ubicación y menú dentro del panel lateral; la lista TOC
-  se controla con el botón hamburguesa.
+- Creada una cinta superior con el nombre del documento en su cabecera y la
+  pestaña Revisar, con comandos de búsqueda y propiedades.
+- El comando Buscar abre la búsqueda existente; Propiedades muestra el nombre,
+  tamaño, caracteres y palabras del texto renderizado.
+- La cinta se puede contraer o expandir; la TOC permanece en el panel izquierdo
+  con su botón hamburguesa.
 - Verificado en vista previa: coincidencias normales y con formato Markdown,
   cero resultados, Escape, navegación circular, cambio de documento, TOC
   plegable, menú sin superposición y documentos sin encabezados.

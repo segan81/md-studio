@@ -25,14 +25,22 @@ a analizar el Markdown ni infiere encabezados inspeccionando el HTML.
 
 ## Diseño y navegación
 
-- En viewports amplios, el panel de navegación se muestra como un sidebar junto
-  al artículo; contiene la barra del Viewer, búsqueda y TOC.
-- La barra conserva la ubicación del documento y el menú de acciones, pero vive
-  dentro del panel lateral para evitar superponerse al artículo.
-- Un botón hamburguesa muestra u oculta la lista de contenidos sin ocultar la
-  barra ni la búsqueda.
-- En viewports estrechos, el panel se adapta encima del artículo y la lista de
-  contenidos se puede plegar.
+- La cinta de herramientas aparece encima del documento. La cabecera muestra el
+  nombre del documento (y la URL cuando el documento proviene de una pestaña);
+  la pestaña Revisar presenta comandos de búsqueda y propiedades. Los futuros
+  comandos se incorporarán en nuevas pestañas.
+- La cinta se puede contraer y expandir sin perder el documento ni el estado de
+  las herramientas.
+- El panel Propiedades informa nombre, tamaño, caracteres y palabras. Los
+  conteos se calculan sobre el texto renderizado, no sobre la sintaxis Markdown.
+- El tamaño corresponde a los bytes originales cuando se abre un archivo local.
+  Para el texto extraído de una pestaña se calcula el tamaño UTF-8 disponible y
+  se presenta como estimado, no como tamaño del recurso original.
+- En viewports amplios, la TOC permanece en un panel lateral izquierdo junto al
+  artículo. Un botón hamburguesa muestra u oculta la lista de contenidos sin
+  ocultar la barra superior.
+- En viewports estrechos, la barra se adapta a varias filas y el panel con la
+  TOC se dispone encima del artículo.
 - Cada enlace de TOC identifica el encabezado por su `id` y desplaza el artículo
   hasta ese elemento. La navegación funciona dentro del shadow root del componente.
 - El nivel H1–H6 se conserva en cada elemento y se refleja visualmente mediante
@@ -44,8 +52,9 @@ a analizar el Markdown ni infiere encabezados inspeccionando el HTML.
 
 La búsqueda se limita al documento abierto, no distingue mayúsculas, trata las
 secuencias de espacios como un separador y resalta las coincidencias para
-recorrerlas desde el panel. Al cambiar el documento se limpia la consulta y su
-estado. La vista de navegación se recalcula junto con el contenido mostrado.
+recorrerlas desde la herramienta Buscar de la pestaña Revisar. Al cambiar el
+documento se limpia la consulta y su estado. La vista de navegación se
+recalcula junto con el contenido mostrado.
 
 ## Accesibilidad
 
@@ -68,9 +77,11 @@ al formato Markdown.
 
 Añadir búsqueda literal, sin distinción de mayúsculas, en el texto renderizado
 del documento abierto; resaltar coincidencias y permitir navegar entre ellas.
-Integrar la barra de ubicación y acciones del Viewer dentro del panel lateral,
-y permitir plegar o desplegar la TOC con un botón hamburguesa. La barra y la
-búsqueda permanecen visibles cuando la lista TOC está oculta. No se incluyen
-búsqueda entre documentos, expresiones regulares ni reemplazo de texto.
+Mostrar una cinta superior inspirada en Office web, con el nombre del documento
+en la cabecera y una pestaña Revisar que reúne búsqueda y propiedades. Permitir
+contraer y expandir los comandos de la cinta. Mostrar nombre, tamaño, caracteres
+y palabras en Propiedades; identificar tamaños estimados de pestañas. Mantener
+la TOC a la izquierda con su control hamburguesa. No se incluyen búsqueda entre
+documentos, expresiones regulares ni reemplazo de texto.
 
 <!-- MARK: VIEWER-ARCHITECTURE-END -->

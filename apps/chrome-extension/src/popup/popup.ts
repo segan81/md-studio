@@ -5,6 +5,8 @@ interface MarkdownDocument {
   markdown: string;
   documentName: string;
   documentUrl?: string;
+  documentSizeBytes?: number;
+  documentSizeIsExact?: boolean;
 }
 
 interface CurrentTabDocument extends MarkdownDocument {
@@ -94,12 +96,18 @@ async function readCurrentTab(): Promise<CurrentTabDocument | null> {
 
   const [result] = await chrome.scripting.executeScript({
     target: { tabId: tab.id },
-    func: () => ({
-      markdown: document.body?.innerText ?? document.documentElement.innerText,
-      documentName: document.title || location.href,
-      documentUrl: location.href,
-      contentType: document.contentType,
-    }),
+    func: () => {
+      const markdown = document.body?.innerText ?? document.documentElement.innerText;
+
+      return {
+        markdown,
+        documentName: document.title || location.href,
+        documentUrl: location.href,
+        documentSizeBytes: new TextEncoder().encode(markdown).byteLength,
+        documentSizeIsExact: false,
+        contentType: document.contentType,
+      };
+    },
   });
   const page = result?.result;
 
@@ -208,7 +216,12 @@ fileInput?.addEventListener("change", async () => {
       throw new Error(`El archivo “${file.name}” contiene caracteres de control y parece dañado.`);
     }
 
-    await openViewer({ markdown, documentName: file.name });
+    await openViewer({
+      markdown,
+      documentName: file.name,
+      documentSizeBytes: file.size,
+      documentSizeIsExact: true,
+    });
   } catch (error) {
     console.error("[MD Studio] No se pudo abrir el archivo Markdown.", error);
     showError(error instanceof Error ? error.message : `No se pudo leer “${file.name}”.`);
