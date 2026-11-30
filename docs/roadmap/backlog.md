@@ -8,7 +8,7 @@
 - Highlight.js
 - ✅ Sidebar + TOC (Sprint 05)
 - Temas
-- Búsqueda
+- Búsqueda en documento + controles integrados de navegación (Sprint 06)
 
 ---
 

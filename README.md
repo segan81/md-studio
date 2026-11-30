@@ -45,6 +45,10 @@ El proyecto está construido sobre una arquitectura modular basada en un motor M
 
 La extensión no intercepta automáticamente la navegación a archivos Markdown. La compilación automática se inicia al pulsar el icono de MD Studio. En archivos `file://`, Chrome puede requerir que se habilite el acceso a URLs de archivo; también se pueden abrir con el selector de archivos de la extensión.
 
+### En desarrollo
+
+- 🔄 Sprint 06: búsqueda en el documento abierto, control de visibilidad de la TOC e integración de la barra del Viewer en el panel de navegación.
+
 ### Próximas mejoras
 
 - Mermaid
@@ -246,6 +250,7 @@ pnpm typecheck
 - [Sprint 03](docs/roadmap/sprint-03.md)
 - [Sprint 04](docs/roadmap/sprint-04.md)
 - [Sprint 05](docs/roadmap/sprint-05.md)
+- [Sprint 06](docs/roadmap/sprint-06.md)
 - [Product Backlog](docs/roadmap/backlog.md)
 - [Changelog](docs/roadmap/changelog.md)
 

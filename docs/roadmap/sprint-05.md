@@ -2,7 +2,7 @@
 
 <!-- MARK: SPRINT-05-START -->
 
-> **Estado:** Implementado; validación visual manual pendiente
+> **Estado:** Completado; validación manual en Chrome aprobada
 > **Rama:** `feature/sprint-05-toc-sidebar`
 > **Producto:** MD Studio — Chrome Extension
 > **Objetivo:** Facilitar la lectura de documentos largos con una tabla de contenido
@@ -42,7 +42,7 @@
 | Los enlaces desplazan al encabezado correspondiente en el Viewer | ✅ |
 | Temas y sanitización existentes se conservan | ✅ |
 | Pruebas del motor, build y typecheck pasan | ✅ |
-| Validación visual manual en Chromium | ⏳ |
+| Validación visual manual en Chromium | ✅ |
 
 ## Implementación y validación
 
@@ -52,9 +52,8 @@
   encabezados dentro de su shadow root.
 - Las 10 pruebas del motor, el build de la extensión, el typecheck y
   `git diff --check` finalizaron correctamente.
-- La validación manual en Chrome sigue pendiente: no se confirmó la carga de
-  `apps/chrome-extension/dist` como extensión desempaquetada y el Viewer se
-  observó en blanco durante la prueba.
+- La validación manual en Chrome fue completada por el usuario con resultado
+  correcto.
 
 ## Documentación de arquitectura
 

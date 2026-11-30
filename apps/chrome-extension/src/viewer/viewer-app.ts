@@ -12,6 +12,7 @@ import {
 } from "../shared/theme";
 
 const markdownEngine = new MarkdownEngine();
+const searchBlockSelector = "p,h1,h2,h3,h4,h5,h6,li,pre,blockquote,td,th,dt,dd";
 const exampleMarkdown = `# MD Studio
 
 Este documento Markdown está siendo procesado por **@md-studio/md-engine** y mostrado en el Viewer.
@@ -49,10 +50,25 @@ export class ViewerApp extends LitElement {
   @state()
   private isNarrowViewport = false;
 
+  @state()
+  private isTocVisible = true;
+
+  @state()
+  private searchQuery = "";
+
+  @state()
+  private searchMatchCount = 0;
+
+  @state()
+  private activeSearchMatch = 0;
+
   @property({ type: String, reflect: true, attribute: "theme-mode" })
   private themeMode: ThemeMode = "system";
 
   private viewportMediaQuery?: MediaQueryList;
+  private lastSearchMarkdown?: string;
+  private lastSearchQuery?: string;
+  private lastActiveSearchMatch?: number;
 
   private readonly handleViewportChange = (event: MediaQueryListEvent): void => {
     this.isNarrowViewport = event.matches;
@@ -84,6 +100,7 @@ export class ViewerApp extends LitElement {
     chrome.storage.onChanged.addListener(this.handleThemeStorageChanged);
     this.viewportMediaQuery = window.matchMedia("(max-width: 900px)");
     this.isNarrowViewport = this.viewportMediaQuery.matches;
+    this.isTocVisible = !this.isNarrowViewport;
     this.viewportMediaQuery.addEventListener("change", this.handleViewportChange);
   }
 
@@ -92,6 +109,21 @@ export class ViewerApp extends LitElement {
     this.viewportMediaQuery = undefined;
     chrome.storage.onChanged.removeListener(this.handleThemeStorageChanged);
     super.disconnectedCallback();
+  }
+
+  protected updated(): void {
+    const markdownChanged = this.markdown !== this.lastSearchMarkdown;
+
+    if (
+      markdownChanged
+      || this.searchQuery !== this.lastSearchQuery
+      || this.activeSearchMatch !== this.lastActiveSearchMatch
+    ) {
+      this.lastSearchMarkdown = this.markdown;
+      this.lastSearchQuery = this.searchQuery;
+      this.lastActiveSearchMatch = this.activeSearchMatch;
+      void this.updateComplete.then(() => this.updateSearchHighlights());
+    }
   }
 
   protected firstUpdated(): void {
@@ -145,6 +177,194 @@ export class ViewerApp extends LitElement {
     }
   }
 
+  private handleSearchInput(event: Event): void {
+    this.searchQuery = (event.currentTarget as HTMLInputElement).value;
+    this.activeSearchMatch = 0;
+  }
+
+  private resetDocumentSearch(): void {
+    this.searchQuery = "";
+    this.searchMatchCount = 0;
+    this.activeSearchMatch = 0;
+  }
+
+  private handleSearchKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.searchQuery = "";
+      this.activeSearchMatch = 0;
+      return;
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      this.navigateSearchMatches(event.shiftKey ? -1 : 1);
+    }
+  }
+
+  private navigateSearchMatches(direction: -1 | 1): void {
+    if (this.searchMatchCount === 0) {
+      return;
+    }
+
+    this.activeSearchMatch = (
+      this.activeSearchMatch + direction + this.searchMatchCount
+    ) % this.searchMatchCount;
+  }
+
+  private clearSearchHighlights(article: HTMLElement): void {
+    for (const mark of article.querySelectorAll("mark[data-search-match]")) {
+      mark.replaceWith(article.ownerDocument.createTextNode(mark.textContent ?? ""));
+    }
+
+    article.normalize();
+  }
+
+  private updateSearchHighlights(): void {
+    const article = this.renderRoot.querySelector<HTMLElement>(".document-content");
+
+    if (!article) {
+      return;
+    }
+
+    this.clearSearchHighlights(article);
+    const query = this.searchQuery.trim();
+
+    if (!query) {
+      this.searchMatchCount = 0;
+      this.activeSearchMatch = 0;
+      return;
+    }
+
+    const segments: Array<{ node: Text; start: number }> = [];
+    const walker = article.ownerDocument.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+    let textContent = "";
+    let previousBlock: Element | null = null;
+    let textNode = walker.nextNode();
+
+    while (textNode) {
+      const node = textNode as Text;
+      const parent = node.parentElement;
+
+      if (parent && node.data) {
+        const blockElement: Element = parent.closest(searchBlockSelector) ?? article;
+
+        if (!(blockElement === article && !node.data.trim())) {
+          if (previousBlock && blockElement !== previousBlock) {
+            textContent += "\n";
+          }
+
+          segments.push({ node, start: textContent.length });
+          textContent += node.data;
+          previousBlock = blockElement;
+        }
+      }
+
+      textNode = walker.nextNode();
+    }
+
+    const escapedQuery = query
+      .split(/\s+/u)
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("\\s+");
+    const matcher = new RegExp(escapedQuery, "giu");
+    const matches: Array<{ start: number; end: number }> = [];
+    let match = matcher.exec(textContent);
+
+    while (match) {
+      matches.push({ start: match.index, end: match.index + match[0].length });
+      match = matcher.exec(textContent);
+    }
+
+    const pieces: Array<{
+      node: Text;
+      nodeIndex: number;
+      start: number;
+      end: number;
+      matchIndex: number;
+    }> = [];
+
+    const findFirstSegment = (position: number): number => {
+      let low = 0;
+      let high = segments.length;
+
+      while (low < high) {
+        const middle = Math.floor((low + high) / 2);
+        const segment = segments[middle];
+        const segmentEnd = segment.start + segment.node.data.length;
+
+        if (segmentEnd <= position) {
+          low = middle + 1;
+        } else {
+          high = middle;
+        }
+      }
+
+      return low;
+    };
+
+    for (const [matchIndex, currentMatch] of matches.entries()) {
+      for (
+        let nodeIndex = findFirstSegment(currentMatch.start);
+        nodeIndex < segments.length && segments[nodeIndex].start < currentMatch.end;
+        nodeIndex += 1
+      ) {
+        const segment = segments[nodeIndex];
+        const segmentEnd = segment.start + segment.node.data.length;
+        const start = Math.max(currentMatch.start, segment.start);
+        const end = Math.min(currentMatch.end, segmentEnd);
+
+        if (start < end) {
+          pieces.push({
+            node: segment.node,
+            nodeIndex,
+            start: start - segment.start,
+            end: end - segment.start,
+            matchIndex,
+          });
+        }
+      }
+    }
+
+    pieces.sort((left, right) => (
+      right.nodeIndex - left.nodeIndex || right.start - left.start
+    ));
+
+    for (const piece of pieces) {
+      const matchedText = piece.node.splitText(piece.start);
+      matchedText.splitText(piece.end - piece.start);
+
+      const mark = article.ownerDocument.createElement("mark");
+      mark.className = "search-match";
+      mark.dataset.searchMatch = String(piece.matchIndex);
+      matchedText.parentNode?.replaceChild(mark, matchedText);
+      mark.append(matchedText);
+    }
+
+    this.searchMatchCount = matches.length;
+
+    if (matches.length === 0) {
+      this.activeSearchMatch = 0;
+      return;
+    }
+
+    const activeIndex = this.activeSearchMatch % matches.length;
+    this.activeSearchMatch = activeIndex;
+
+    const activeMark = article.querySelector<HTMLElement>(
+      `mark[data-search-match="${activeIndex}"]`,
+    );
+
+    for (const currentMark of article.querySelectorAll("mark[data-search-match]")) {
+      currentMark.classList.toggle(
+        "search-match-active",
+        currentMark.getAttribute("data-search-match") === String(activeIndex),
+      );
+    }
+
+    activeMark?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   private async loadStoredDocument(key: string): Promise<void> {
     try {
       const stored = await chrome.storage.session.get(key);
@@ -161,6 +381,7 @@ export class ViewerApp extends LitElement {
       ) {
         this.fileError = "No se encontró el documento que se iba a compilar. Vuelve a intentarlo desde el menú.";
       } else {
+        this.resetDocumentSearch();
         this.markdown = document.markdown;
         this.documentName = document.documentName;
         this.documentUrl = typeof document.documentUrl === "string" ? document.documentUrl : "";
@@ -193,6 +414,8 @@ export class ViewerApp extends LitElement {
       --viewer-error: #ff8a80;
       --viewer-heading: #fff;
       --viewer-quote: #bdc1c6;
+      --viewer-search-match: #5c4300;
+      --viewer-search-active: #8a4b08;
       --viewer-shadow: rgb(0 0 0 / 35%);
       --hljs-comment: #8b949e;
       --hljs-keyword: #ff7b72;
@@ -221,6 +444,8 @@ export class ViewerApp extends LitElement {
       --viewer-error: #cf222e;
       --viewer-heading: #1f2328;
       --viewer-quote: #57606a;
+      --viewer-search-match: #fff2a8;
+      --viewer-search-active: #ffca73;
       --viewer-shadow: rgb(31 35 40 / 15%);
       --hljs-comment: #57606a;
       --hljs-keyword: #cf222e;
@@ -247,6 +472,8 @@ export class ViewerApp extends LitElement {
         --viewer-error: #cf222e;
         --viewer-heading: #1f2328;
         --viewer-quote: #57606a;
+        --viewer-search-match: #fff2a8;
+        --viewer-search-active: #ffca73;
         --viewer-shadow: rgb(31 35 40 / 15%);
         --hljs-comment: #57606a;
         --hljs-keyword: #cf222e;
@@ -267,6 +494,8 @@ export class ViewerApp extends LitElement {
       flex-direction: column;
       gap: 0.7rem;
       box-sizing: border-box;
+      max-width: none;
+      margin: 0 0 0.8rem;
       padding: 0.8rem;
       border: 1px solid var(--viewer-border);
       border-radius: 8px;
@@ -284,7 +513,9 @@ export class ViewerApp extends LitElement {
       min-width: 0;
       color: var(--viewer-muted);
       font-size: 0.8rem;
-      overflow-wrap: anywhere;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .viewer-menu {
@@ -324,12 +555,13 @@ export class ViewerApp extends LitElement {
     }
 
     .menu-options {
-      position: absolute;
-      top: calc(100% + 0.4rem);
-      right: 0;
+      position: static;
       z-index: 10;
-      min-width: 220px;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
       overflow: hidden;
+      margin-top: 0.4rem;
       padding: 0.25rem;
       border: 1px solid var(--viewer-border);
       border-radius: 8px;
@@ -413,20 +645,16 @@ export class ViewerApp extends LitElement {
     }
 
     .document-layout {
-      max-width: 860px;
-      margin: 0 auto;
-    }
-
-    .document-layout.has-toc {
       display: grid;
       max-width: 1200px;
       grid-template-columns: minmax(12rem, 16rem) minmax(0, 860px);
       justify-content: center;
-      gap: 2rem;
       align-items: start;
+      gap: 2rem;
+      margin: 0 auto;
     }
 
-    .toc {
+    .navigation-panel {
       position: sticky;
       top: 1rem;
       max-height: calc(100vh - 2rem);
@@ -438,13 +666,107 @@ export class ViewerApp extends LitElement {
       background: var(--viewer-surface);
     }
 
-    .toc summary {
+    .document-search {
+      margin-bottom: 1rem;
+    }
+
+    .search-label,
+    .toc-title {
+      display: block;
+      margin: 0 0 0.5rem;
       color: var(--viewer-heading);
-      cursor: pointer;
+      font-size: 0.95rem;
       font-weight: 600;
     }
 
-    .toc summary:focus-visible,
+    .search-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .search-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 2.25rem;
+      box-sizing: border-box;
+      padding: 0 0.55rem;
+      border: 1px solid var(--viewer-border);
+      border-radius: 6px;
+      background: var(--viewer-background);
+      color: var(--viewer-foreground);
+      font: inherit;
+    }
+
+    .search-input:focus-visible,
+    .search-button:focus-visible,
+    .toc-toggle:focus-visible {
+      outline: 2px solid var(--viewer-focus);
+      outline-offset: 2px;
+    }
+
+    .search-button,
+    .toc-toggle {
+      display: inline-grid;
+      flex: 0 0 auto;
+      width: 2.25rem;
+      height: 2.25rem;
+      place-items: center;
+      border: 1px solid var(--viewer-border);
+      border-radius: 6px;
+      background: var(--viewer-surface);
+      color: var(--viewer-foreground);
+      cursor: pointer;
+    }
+
+    .search-button:hover:not(:disabled),
+    .toc-toggle:hover {
+      background: var(--viewer-surface-hover);
+    }
+
+    .search-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .search-button svg,
+    .toc-toggle svg {
+      width: 1rem;
+      height: 1rem;
+      pointer-events: none;
+    }
+
+    .search-status {
+      min-height: 1.2em;
+      margin: 0.4rem 0 0;
+      color: var(--viewer-muted);
+      font-size: 0.8rem;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    .toc-title {
+      color: var(--viewer-heading);
+    }
+
+    .toc-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .toc-title {
+      margin: 0;
+    }
+
     .toc a:focus-visible {
       outline: 2px solid var(--viewer-focus);
       outline-offset: 2px;
@@ -452,6 +774,8 @@ export class ViewerApp extends LitElement {
 
     .toc-navigation {
       margin-top: 0.7rem;
+      max-height: calc(100vh - 20rem);
+      overflow-y: auto;
     }
 
     .toc ol {
@@ -510,6 +834,18 @@ export class ViewerApp extends LitElement {
       color: var(--viewer-heading);
       line-height: 1.25;
       scroll-margin-top: 1rem;
+    }
+
+    article .search-match {
+      border-radius: 2px;
+      background: var(--viewer-search-match);
+      color: inherit;
+    }
+
+    article .search-match-active {
+      outline: 2px solid var(--viewer-focus);
+      background: var(--viewer-search-active);
+      scroll-margin-block: 4rem;
     }
 
     article a {
@@ -574,39 +910,30 @@ export class ViewerApp extends LitElement {
       color: var(--viewer-quote);
     }
 
-    @media (min-width: 901px) {
-      .toc summary {
-        display: none;
-      }
-
-      .toc-navigation {
-        margin-top: 0;
-      }
-    }
-
     @media (max-width: 900px) {
       :host {
         padding: 1rem;
       }
 
-      .document-layout.has-toc {
+      .document-layout {
         display: flex;
         flex-direction: column;
         gap: 1rem;
       }
 
-      .toc {
+      .navigation-panel {
         position: static;
         width: 100%;
         max-height: none;
+        overflow: visible;
       }
 
-      .toc[open] .toc-navigation {
+      .toc-navigation {
         max-height: 15rem;
         overflow-y: auto;
       }
 
-      .document-layout.has-toc article {
+      .document-layout article {
         width: 100%;
       }
     }
@@ -628,6 +955,7 @@ export class ViewerApp extends LitElement {
         return;
       }
 
+      this.resetDocumentSearch();
       this.markdown = markdown;
       this.documentName = file.name;
       this.documentUrl = "";
@@ -641,6 +969,7 @@ export class ViewerApp extends LitElement {
   }
 
   private showExtensionIndex(): void {
+    this.resetDocumentSearch();
     this.markdown = exampleMarkdown;
     this.documentName = "Índice de MD Studio";
     this.documentUrl = "";
@@ -660,118 +989,210 @@ export class ViewerApp extends LitElement {
     const documentLocation = this.documentUrl || this.documentName;
 
     return html`
-      <div class="viewer-toolbar">
-        <div class="viewer-toolbar-controls">
-          <span class="document-name" title=${documentLocation}>${documentLocation}</span>
-          <details class="viewer-menu">
-            <summary>Menú</summary>
-            <div class="menu-options">
-              <label class="menu-option">
-                Abrir archivo
-                <input
-                  type="file"
-                  accept=".md,.MD,.markdown,.MARKDOWN,text/markdown,text/plain"
-                  aria-label="Abrir archivo Markdown"
-                  @change=${this.handleFileSelect}
-                />
-              </label>
-              <button class="menu-option" type="button" @click=${this.showExtensionIndex}>
-                Ver índice de la extensión
-              </button>
-              <div class="theme-options" role="radiogroup" aria-label="Tema de lectura">
-                <label class="theme-radio" title="Sistema: seguir la apariencia del sistema operativo">
-                  <input
-                    type="radio"
-                    name="viewer-theme-mode"
-                    value="system"
-                    aria-label="Sistema"
-                    .checked=${this.themeMode === "system"}
-                    @change=${this.handleThemeChange}
-                  />
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect x="3" y="4" width="18" height="13" rx="2" />
-                    <path d="M8 21h8M12 17v4" />
-                  </svg>
-                </label>
-                <label class="theme-radio" title="Claro: usar una apariencia clara">
-                  <input
-                    type="radio"
-                    name="viewer-theme-mode"
-                    value="light"
-                    aria-label="Claro"
-                    .checked=${this.themeMode === "light"}
-                    @change=${this.handleThemeChange}
-                  />
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="4" />
-                    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
-                  </svg>
-                </label>
-                <label class="theme-radio" title="Oscuro: usar una apariencia oscura">
-                  <input
-                    type="radio"
-                    name="viewer-theme-mode"
-                    value="dark"
-                    aria-label="Oscuro"
-                    .checked=${this.themeMode === "dark"}
-                    @change=${this.handleThemeChange}
-                  />
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
-                  </svg>
-                </label>
-              </div>
-            </div>
-          </details>
-        </div>
-      </div>
       ${this.themeError ? html`<p class="file-error" role="alert">${this.themeError}</p>` : ""}
       ${this.fileError ? html`<p class="file-error" role="alert">${this.fileError}</p>` : ""}
-      <div class=${renderedDocument.headings.length ? "document-layout has-toc" : "document-layout"}>
-        ${renderedDocument.headings.length
-          ? html`
-            <details class="toc" ?open=${!this.isNarrowViewport}>
-              <summary>Contenido</summary>
-              <nav class="toc-navigation" aria-label="Tabla de contenido">
-                <ol>
-                  ${renderedDocument.headings.map((heading) => html`
-                    <li class="toc-level-${heading.level}">
-                      <a
-                        href=${`#${heading.id}`}
-                        @click=${(event: MouseEvent) => this.navigateToHeading(event, heading.id)}
-                      >${heading.text}</a>
-                    </li>
-                  `)}
-                </ol>
+      <div class="document-layout">
+        <aside class="navigation-panel" aria-label="Navegación del documento">
+          <div class="viewer-toolbar">
+            <div class="viewer-toolbar-controls">
+              <span class="document-name" title=${documentLocation}>${documentLocation}</span>
+              <details class="viewer-menu">
+                <summary>Menú</summary>
+                <div class="menu-options">
+                  <label class="menu-option">
+                    Abrir archivo
+                    <input
+                      type="file"
+                      accept=".md,.MD,.markdown,.MARKDOWN,text/markdown,text/plain"
+                      aria-label="Abrir archivo Markdown"
+                      @change=${this.handleFileSelect}
+                    />
+                  </label>
+                  <button class="menu-option" type="button" @click=${this.showExtensionIndex}>
+                    Ver índice de la extensión
+                  </button>
+                  <div class="theme-options" role="radiogroup" aria-label="Tema de lectura">
+                    <label class="theme-radio" title="Sistema: seguir la apariencia del sistema operativo">
+                      <input
+                        type="radio"
+                        name="viewer-theme-mode"
+                        value="system"
+                        aria-label="Sistema"
+                        .checked=${this.themeMode === "system"}
+                        @change=${this.handleThemeChange}
+                      />
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="3" y="4" width="18" height="13" rx="2" />
+                        <path d="M8 21h8M12 17v4" />
+                      </svg>
+                    </label>
+                    <label class="theme-radio" title="Claro: usar una apariencia clara">
+                      <input
+                        type="radio"
+                        name="viewer-theme-mode"
+                        value="light"
+                        aria-label="Claro"
+                        .checked=${this.themeMode === "light"}
+                        @change=${this.handleThemeChange}
+                      />
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+                      </svg>
+                    </label>
+                    <label class="theme-radio" title="Oscuro: usar una apariencia oscura">
+                      <input
+                        type="radio"
+                        name="viewer-theme-mode"
+                        value="dark"
+                        aria-label="Oscuro"
+                        .checked=${this.themeMode === "dark"}
+                        @change=${this.handleThemeChange}
+                      />
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+                      </svg>
+                    </label>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <section class="document-search" aria-label="Buscar en el documento">
+            <label class="search-label" for="document-search-input">Buscar</label>
+            <div class="search-controls">
+              <input
+                id="document-search-input"
+                class="search-input"
+                type="search"
+                placeholder="Texto del documento"
+                .value=${this.searchQuery}
+                @input=${this.handleSearchInput}
+                @keydown=${this.handleSearchKeydown}
+              />
+              <button
+                class="search-button"
+                type="button"
+                aria-label="Coincidencia anterior"
+                title="Coincidencia anterior (Mayús+Entrar)"
+                ?disabled=${this.searchMatchCount === 0}
+                @click=${() => this.navigateSearchMatches(-1)}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m6 14 6-6 6 6" />
+                </svg>
+              </button>
+              <button
+                class="search-button"
+                type="button"
+                aria-label="Coincidencia siguiente"
+                title="Coincidencia siguiente (Entrar)"
+                ?disabled=${this.searchMatchCount === 0}
+                @click=${() => this.navigateSearchMatches(1)}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m6 10 6 6 6-6" />
+                </svg>
+              </button>
+              <button
+                class="search-button"
+                type="button"
+                aria-label="Limpiar búsqueda"
+                title="Limpiar búsqueda"
+                ?disabled=${!this.searchQuery}
+                @click=${() => {
+                  this.searchQuery = "";
+                  this.activeSearchMatch = 0;
+                }}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <p class="search-status" aria-live="polite" aria-atomic="true">
+              ${this.searchQuery.trim()
+                ? this.searchMatchCount === 0
+                  ? "Sin coincidencias"
+                  : `${Math.min(this.activeSearchMatch + 1, this.searchMatchCount)} de ${this.searchMatchCount} coincidencias`
+                : "Busca texto en el documento"}
+            </p>
+          </section>
+
+          ${renderedDocument.headings.length
+            ? html`
+              <nav class="toc" aria-label="Tabla de contenido">
+                <div class="toc-heading">
+                  <h2 class="toc-title">Contenido</h2>
+                  <button
+                    class="toc-toggle"
+                    type="button"
+                    aria-controls="document-toc-list"
+                    aria-expanded=${String(this.isTocVisible)}
+                    aria-label=${this.isTocVisible ? "Ocultar tabla de contenido" : "Mostrar tabla de contenido"}
+                    title=${this.isTocVisible ? "Ocultar tabla de contenido" : "Mostrar tabla de contenido"}
+                    @click=${() => {
+                      this.isTocVisible = !this.isTocVisible;
+                    }}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                  </button>
+                </div>
+                <div
+                  id="document-toc-list"
+                  class="toc-navigation"
+                  ?hidden=${!this.isTocVisible}
+                >
+                  <ol>
+                    ${renderedDocument.headings.map((heading) => html`
+                      <li class="toc-level-${heading.level}">
+                        <a
+                          href=${`#${heading.id}`}
+                          @click=${(event: MouseEvent) => this.navigateToHeading(event, heading.id)}
+                        >${heading.text}</a>
+                      </li>
+                    `)}
+                  </ol>
+                </div>
               </nav>
-            </details>
-          `
-          : ""}
-        <article>${unsafeHTML(renderedDocument.html)}</article>
+            `
+            : ""}
+        </aside>
+        <article class="document-content">${unsafeHTML(renderedDocument.html)}</article>
       </div>
     `;
   }
