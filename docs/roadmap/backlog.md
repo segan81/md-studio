@@ -4,11 +4,11 @@
 
 ## Alta prioridad
 
-- Renderizador Markdown
-- Highlight.js
+- ✅ Renderizador Markdown
+- ✅ Highlight.js
 - ✅ Sidebar + TOC (Sprint 05)
-- Temas
-- Búsqueda en documento + controles integrados de navegación (Sprint 06)
+- ✅ Temas
+- ✅ Búsqueda en documento + controles integrados de navegación (Sprint 06)
 
 ---
 

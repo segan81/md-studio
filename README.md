@@ -41,16 +41,19 @@ El proyecto está construido sobre una arquitectura modular basada en un motor M
 - ✅ Tabla de contenido generada desde los encabezados del documento y navegación desde el sidebar del Viewer.
 - ✅ Extensión Chromium con Manifest V3.
 - ✅ Controles de tema **Claro**, **Oscuro** y **Sistema** con iconos; la descripción de cada opción aparece al pasar el cursor.
-- ✅ Barra del Viewer con la URL de origen y el menú, adaptada al tema activo.
+- ✅ Búsqueda literal en el documento abierto, con resaltado, navegación circular y limpieza de resultados.
+- ✅ Barra del Viewer con pestañas Archivo, Revisar y Acerca de, propiedades del documento y cinta contraíble.
+- ✅ Tabla de contenido plegable y diseño responsive, con colores coordinados con el tema activo.
 
 La extensión no intercepta automáticamente la navegación a archivos Markdown. La compilación automática se inicia al pulsar el icono de MD Studio. En archivos `file://`, Chrome puede requerir que se habilite el acceso a URLs de archivo; también se pueden abrir con el selector de archivos de la extensión.
 
-### En desarrollo
+### Estado de los sprints
 
-- 🔄 Sprint 06: búsqueda en el documento abierto, control de visibilidad de la TOC e integración de la barra del Viewer en el panel de navegación.
+- Sprint 06: alcance de implementación cerrado; quedan pendientes pruebas automatizadas específicas del buscador, verificación de accesibilidad y validación manual final en Chrome. Consulta el [registro del Sprint 06](docs/roadmap/sprint-06.md).
 
 ### Próximas mejoras
 
+- Copiar bloques de código
 - Mermaid
 - KaTeX
 - PlantUML

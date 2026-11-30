@@ -2,7 +2,7 @@
 
 <!-- MARK: SPRINT-06-START -->
 
-> **Estado:** En validación
+> **Estado:** Cerrado; validación final pendiente
 > **Rama:** `feature/sprint-06-document-search`
 > **Producto:** MD Studio — Chrome Extension
 > **Objetivo:** Facilitar la localización de contenido y consolidar las acciones
@@ -61,7 +61,8 @@
 | Propiedades con nombre, tamaño, caracteres y palabras | ✅ |
 | Selector de tema junto a MD Studio y colores de cinta por tema | ✅ |
 | Botón hamburguesa oculta/muestra la TOC del panel izquierdo | ✅ |
-| Diseño responsive, tres temas y controles accesibles por teclado | ⏳ |
+| Diseño responsive y selector de los tres temas | ✅ |
+| Verificación de accesibilidad por teclado | ⏳ |
 | Barra y búsqueda disponibles si el documento no tiene encabezados | ✅ |
 | Pruebas del motor, build y typecheck pasan | ✅ |
 | Pruebas automatizadas específicas del buscador | ⏳ |
@@ -82,19 +83,31 @@
 - Verificado en vista previa: coincidencias normales y con formato Markdown,
   cero resultados, Escape, navegación circular, cambio de documento, TOC
   plegable, cinta contraíble, navegación de pestañas, acciones Archivo y Acerca
-  de, título con nombre de archivo, doble clic para alternar la cinta y colores
-  según el tema en escritorio y móvil; también se revisaron documentos sin encabezados.
+  de, título con nombre de archivo, doble clic para alternar la cinta, diseño
+  responsive y colores según el tema; también se revisaron documentos sin
+  encabezados.
 - Build y typecheck de la extensión finalizaron correctamente; las 10 pruebas
   existentes del motor Markdown pasan.
 - El desarrollo y la validación en vista previa están completos. La validación
   manual final en la extensión instalada de Chrome y las pruebas automatizadas
   específicas del buscador siguen pendientes.
 
+## Cierre y pendientes trasladados
+
+Se cierra el alcance de implementación del Sprint 06. No se declaran completos
+los criterios de validación aún pendientes; se trasladan como trabajo de
+estabilización del Viewer:
+
+- Añadir pruebas automatizadas específicas para búsqueda, navegación y limpieza
+  de resultados.
+- Verificar accesibilidad mediante teclado y lector de pantalla.
+- Completar la prueba manual con la extensión instalada en Chrome, en escritorio
+  y móvil.
+
 ## Validación
 
-La estimación inicial es de 6–8 días de desarrollo y pruebas. Se validarán
-coincidencias repetidas, consultas sin resultados, cambios de documento,
-contenido Markdown con formato y navegación responsive.
+La estimación inicial fue de 6–8 días de desarrollo y pruebas. Quedan por
+completar los pendientes indicados en el cierre.
 
 ## Documentación de arquitectura
 
