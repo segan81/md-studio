@@ -64,6 +64,7 @@ Responsable de:
 - Integración con Chromium
 - Gestión del ciclo de vida de la extensión
 - Comunicación con el motor Markdown
+- Presentar navegación contextual del documento mediante el Viewer.
 
 ---
 
@@ -77,6 +78,16 @@ Responsable de:
 - API pública
 
 No debe contener código específico del navegador.
+
+La API `renderDocument()` devuelve HTML sanitizado junto con los metadatos de los
+encabezados para que las aplicaciones consumidoras puedan construir navegación
+sin volver a analizar el Markdown. Consulta [md-engine.md](./md-engine.md).
+
+## Viewer
+
+El Viewer presenta el documento y su tabla de contenido. En pantallas amplias usa
+un sidebar; en pantallas estrechas la navegación se convierte en una sección
+plegable. Consulta [viewer.md](./viewer.md).
 
 ---
 

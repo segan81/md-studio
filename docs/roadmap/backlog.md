@@ -6,8 +6,7 @@
 
 - Renderizador Markdown
 - Highlight.js
-- Sidebar
-- TOC
+- ✅ Sidebar + TOC (Sprint 05)
 - Temas
 - Búsqueda
 

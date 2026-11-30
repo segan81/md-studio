@@ -38,6 +38,7 @@ El proyecto está construido sobre una arquitectura modular basada en un motor M
 - ✅ Compilar automáticamente la pestaña activa al pulsar el icono cuando muestra texto Markdown compatible (`text/plain`, `text/markdown` o `text/x-markdown`).
 - ✅ En otras pestañas, mostrar opciones para abrir el índice, compilar la pestaña o seleccionar un archivo local.
 - ✅ Renderizado Markdown sanitizado y resaltado de código con Highlight.js.
+- ✅ Tabla de contenido generada desde los encabezados del documento y navegación desde el sidebar del Viewer.
 - ✅ Extensión Chromium con Manifest V3.
 - ✅ Controles de tema **Claro**, **Oscuro** y **Sistema** con iconos; la descripción de cada opción aparece al pasar el cursor.
 - ✅ Barra del Viewer con la URL de origen y el menú, adaptada al tema activo.
@@ -46,7 +47,6 @@ La extensión no intercepta automáticamente la navegación a archivos Markdown.
 
 ### Próximas mejoras
 
-- Tabla de contenido (TOC).
 - Mermaid
 - KaTeX
 - PlantUML
@@ -59,6 +59,11 @@ La extensión no intercepta automáticamente la navegación a archivos Markdown.
 ---
 
 # 🏗 Arquitectura
+
+El motor expone HTML sanitizado y metadatos de encabezados; el Viewer consume ambos para
+presentar navegación contextual sin acoplar la lógica Markdown a Chromium.
+Consulta [arquitectura del motor](docs/architecture/md-engine.md) y
+[arquitectura del Viewer](docs/architecture/viewer.md).
 
 ```
                     MD Studio
@@ -206,6 +211,8 @@ pnpm typecheck
 ## Arquitectura
 
 - docs/architecture/overview.md
+- [Markdown Engine](docs/architecture/md-engine.md)
+- [Viewer](docs/architecture/viewer.md)
 - docs/architecture/monorepo.md
 - docs/architecture/manifest-v3.md
 
@@ -238,6 +245,7 @@ pnpm typecheck
 - [Sprint 02](docs/roadmap/sprint-02.md)
 - [Sprint 03](docs/roadmap/sprint-03.md)
 - [Sprint 04](docs/roadmap/sprint-04.md)
+- [Sprint 05](docs/roadmap/sprint-05.md)
 - [Product Backlog](docs/roadmap/backlog.md)
 - [Changelog](docs/roadmap/changelog.md)
 

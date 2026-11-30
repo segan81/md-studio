@@ -46,8 +46,17 @@ export class ViewerApp extends LitElement {
   @state()
   private themeError = "";
 
+  @state()
+  private isNarrowViewport = false;
+
   @property({ type: String, reflect: true, attribute: "theme-mode" })
   private themeMode: ThemeMode = "system";
+
+  private viewportMediaQuery?: MediaQueryList;
+
+  private readonly handleViewportChange = (event: MediaQueryListEvent): void => {
+    this.isNarrowViewport = event.matches;
+  };
 
   private readonly handleThemeStorageChanged = (
     changes: { [key: string]: chrome.storage.StorageChange },
@@ -73,9 +82,14 @@ export class ViewerApp extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     chrome.storage.onChanged.addListener(this.handleThemeStorageChanged);
+    this.viewportMediaQuery = window.matchMedia("(max-width: 900px)");
+    this.isNarrowViewport = this.viewportMediaQuery.matches;
+    this.viewportMediaQuery.addEventListener("change", this.handleViewportChange);
   }
 
   disconnectedCallback(): void {
+    this.viewportMediaQuery?.removeEventListener("change", this.handleViewportChange);
+    this.viewportMediaQuery = undefined;
     chrome.storage.onChanged.removeListener(this.handleThemeStorageChanged);
     super.disconnectedCallback();
   }
@@ -273,7 +287,7 @@ export class ViewerApp extends LitElement {
       overflow-wrap: anywhere;
     }
 
-.viewer-menu {
+    .viewer-menu {
       position: relative;
       flex: 0 0 auto;
     }
@@ -398,6 +412,89 @@ export class ViewerApp extends LitElement {
       pointer-events: none;
     }
 
+    .document-layout {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .document-layout.has-toc {
+      display: grid;
+      max-width: 1200px;
+      grid-template-columns: minmax(12rem, 16rem) minmax(0, 860px);
+      justify-content: center;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    .toc {
+      position: sticky;
+      top: 1rem;
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+      box-sizing: border-box;
+      padding: 0.9rem;
+      border: 1px solid var(--viewer-border);
+      border-radius: 8px;
+      background: var(--viewer-surface);
+    }
+
+    .toc summary {
+      color: var(--viewer-heading);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .toc summary:focus-visible,
+    .toc a:focus-visible {
+      outline: 2px solid var(--viewer-focus);
+      outline-offset: 2px;
+    }
+
+    .toc-navigation {
+      margin-top: 0.7rem;
+    }
+
+    .toc ol {
+      display: grid;
+      gap: 0.25rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .toc li a {
+      display: block;
+      color: var(--viewer-muted);
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      text-decoration: none;
+    }
+
+    .toc li a:hover {
+      color: var(--viewer-link);
+      text-decoration: underline;
+    }
+
+    .toc-level-2 {
+      padding-left: 0.65rem;
+    }
+
+    .toc-level-3 {
+      padding-left: 1.3rem;
+    }
+
+    .toc-level-4 {
+      padding-left: 1.95rem;
+    }
+
+    .toc-level-5 {
+      padding-left: 2.6rem;
+    }
+
+    .toc-level-6 {
+      padding-left: 3.25rem;
+    }
+
     article {
       max-width: 860px;
       margin: 0 auto;
@@ -406,9 +503,13 @@ export class ViewerApp extends LitElement {
 
     article h1,
     article h2,
-    article h3 {
+    article h3,
+    article h4,
+    article h5,
+    article h6 {
       color: var(--viewer-heading);
       line-height: 1.25;
+      scroll-margin-top: 1rem;
     }
 
     article a {
@@ -472,6 +573,43 @@ export class ViewerApp extends LitElement {
       border-left: 3px solid var(--viewer-focus);
       color: var(--viewer-quote);
     }
+
+    @media (min-width: 901px) {
+      .toc summary {
+        display: none;
+      }
+
+      .toc-navigation {
+        margin-top: 0;
+      }
+    }
+
+    @media (max-width: 900px) {
+      :host {
+        padding: 1rem;
+      }
+
+      .document-layout.has-toc {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .toc {
+        position: static;
+        width: 100%;
+        max-height: none;
+      }
+
+      .toc[open] .toc-navigation {
+        max-height: 15rem;
+        overflow-y: auto;
+      }
+
+      .document-layout.has-toc article {
+        width: 100%;
+      }
+    }
   `;
 
   private async handleFileSelect(event: Event): Promise<void> {
@@ -510,8 +648,15 @@ export class ViewerApp extends LitElement {
     this.renderRoot.querySelector("details")?.removeAttribute("open");
   }
 
+  private navigateToHeading(event: MouseEvent, headingId: string): void {
+    event.preventDefault();
+    this.renderRoot
+      .querySelector<HTMLElement>(`#${CSS.escape(headingId)}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   render() {
-    const renderedMarkdown = markdownEngine.render(this.markdown);
+    const renderedDocument = markdownEngine.renderDocument(this.markdown);
     const documentLocation = this.documentUrl || this.documentName;
 
     return html`
@@ -606,7 +751,28 @@ export class ViewerApp extends LitElement {
       </div>
       ${this.themeError ? html`<p class="file-error" role="alert">${this.themeError}</p>` : ""}
       ${this.fileError ? html`<p class="file-error" role="alert">${this.fileError}</p>` : ""}
-      <article>${unsafeHTML(renderedMarkdown)}</article>
+      <div class=${renderedDocument.headings.length ? "document-layout has-toc" : "document-layout"}>
+        ${renderedDocument.headings.length
+          ? html`
+            <details class="toc" ?open=${!this.isNarrowViewport}>
+              <summary>Contenido</summary>
+              <nav class="toc-navigation" aria-label="Tabla de contenido">
+                <ol>
+                  ${renderedDocument.headings.map((heading) => html`
+                    <li class="toc-level-${heading.level}">
+                      <a
+                        href=${`#${heading.id}`}
+                        @click=${(event: MouseEvent) => this.navigateToHeading(event, heading.id)}
+                      >${heading.text}</a>
+                    </li>
+                  `)}
+                </ol>
+              </nav>
+            </details>
+          `
+          : ""}
+        <article>${unsafeHTML(renderedDocument.html)}</article>
+      </div>
     `;
   }
 }
