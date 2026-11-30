@@ -2,7 +2,7 @@
 
 <!-- MARK: SPRINT-06-START -->
 
-> **Estado:** En desarrollo
+> **Estado:** En validación
 > **Rama:** `feature/sprint-06-document-search`
 > **Producto:** MD Studio — Chrome Extension
 > **Objetivo:** Facilitar la localización de contenido y consolidar las acciones
@@ -20,10 +20,14 @@
 - Permitir limpiar la búsqueda y usar Escape para quitar consulta y resaltados.
 - Limpiar la búsqueda al abrir otro documento o volver al índice de la extensión.
 - Mostrar una cinta de herramientas inspirada en Office web: nombre del
-  documento en la cabecera, una pestaña Revisar y controles para búsqueda y
-  propiedades.
+  archivo (incluida la extensión) en la cabecera y pestañas Archivo, Revisar y
+  Acerca de.
 - Permitir contraer y expandir el área de comandos de la cinta.
+- Contraer o expandir los comandos al hacer doble clic en el nombre de la pestaña.
+- Ofrecer el selector de tema junto al nombre de MD Studio en la cabecera.
 - Presentar en Propiedades el nombre, tamaño, cantidad de caracteres y palabras.
+- Abrir archivos desde el comando con icono en Archivo y mostrar el índice
+  desde el comando de Acerca de.
 - Distinguir el tamaño exacto de archivos locales del tamaño estimado del texto
   Markdown extraído desde una pestaña.
 - Mantener la TOC en el panel izquierdo y añadir un botón hamburguesa accesible
@@ -50,9 +54,12 @@
 | Escape y control visible limpian la consulta y los resaltados | ✅ |
 | Cambiar documento reinicia el estado de búsqueda | ✅ |
 | Cinta con cabecera del documento y pestaña Revisar | ✅ |
+| Pestañas Archivo y Acerca de para abrir documento y mostrar índice | ✅ |
 | Herramientas Buscar y Propiedades en la pestaña Revisar | ✅ |
 | Contraer y expandir la cinta con indicadores accesibles | ✅ |
+| Alternar la cinta con doble clic sobre el nombre de una pestaña | ✅ |
 | Propiedades con nombre, tamaño, caracteres y palabras | ✅ |
+| Selector de tema junto a MD Studio y colores de cinta por tema | ✅ |
 | Botón hamburguesa oculta/muestra la TOC del panel izquierdo | ✅ |
 | Diseño responsive, tres temas y controles accesibles por teclado | ⏳ |
 | Barra y búsqueda disponibles si el documento no tiene encabezados | ✅ |
@@ -65,18 +72,23 @@
 - Implementados el buscador, resaltado, contador, navegación circular y limpieza
   al cambiar de documento.
 - Creada una cinta superior con el nombre del documento en su cabecera y la
-  pestaña Revisar, con comandos de búsqueda y propiedades.
+  pestaña Revisar, con comandos de búsqueda y propiedades. Añadidas las
+  pestañas Archivo y Acerca de para abrir archivos y mostrar el índice.
 - El comando Buscar abre la búsqueda existente; Propiedades muestra el nombre,
-  tamaño, caracteres y palabras del texto renderizado.
+  tamaño, caracteres y palabras, sin repetir la ubicación del documento.
 - La cinta se puede contraer o expandir; la TOC permanece en el panel izquierdo
-  con su botón hamburguesa.
+  con su botón hamburguesa. El selector de tema se encuentra junto al nombre de
+  la aplicación y los colores de la cinta se adaptan al tema activo.
 - Verificado en vista previa: coincidencias normales y con formato Markdown,
   cero resultados, Escape, navegación circular, cambio de documento, TOC
-  plegable, menú sin superposición y documentos sin encabezados.
+  plegable, cinta contraíble, navegación de pestañas, acciones Archivo y Acerca
+  de, título con nombre de archivo, doble clic para alternar la cinta y colores
+  según el tema en escritorio y móvil; también se revisaron documentos sin encabezados.
 - Build y typecheck de la extensión finalizaron correctamente; las 10 pruebas
   existentes del motor Markdown pasan.
-- La validación manual final en la extensión Chrome y la verificación visual
-  específica en móvil siguen pendientes.
+- El desarrollo y la validación en vista previa están completos. La validación
+  manual final en la extensión instalada de Chrome y las pruebas automatizadas
+  específicas del buscador siguen pendientes.
 
 ## Validación
 

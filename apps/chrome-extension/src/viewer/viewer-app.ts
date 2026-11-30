@@ -39,6 +39,24 @@ function countWords(text: string): number {
   return text.match(wordPattern)?.length ?? 0;
 }
 
+function getDisplayDocumentName(name: string, url: string): string {
+  const source = url || name;
+  const candidate = source
+    .split(/[?#]/u, 1)[0]
+    .split(/[\\/]/u)
+    .at(-1);
+
+  if (!candidate || !/\.[^.]+$/u.test(candidate)) {
+    return name;
+  }
+
+  try {
+    return decodeURIComponent(candidate);
+  } catch {
+    return candidate;
+  }
+}
+
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) {
     return `${bytes} B`;
@@ -87,6 +105,9 @@ export class ViewerApp extends LitElement {
 
   @state()
   private isRibbonExpanded = true;
+
+  @state()
+  private activeRibbonTab: "file" | "review" | "about" = "review";
 
   @state()
   private activeReviewTool: "search" | "properties" | null = null;
@@ -470,6 +491,9 @@ export class ViewerApp extends LitElement {
       --viewer-surface: #303134;
       --viewer-surface-hover: #3c4043;
       --viewer-border: #5f6368;
+      --viewer-ribbon-background: #282d34;
+      --viewer-ribbon-header: #303945;
+      --viewer-ribbon-border: #46515e;
       --viewer-focus: #8ab4f8;
       --viewer-link: #8ab4f8;
       --viewer-error: #ff8a80;
@@ -500,6 +524,9 @@ export class ViewerApp extends LitElement {
       --viewer-surface: #fff;
       --viewer-surface-hover: #eaeef2;
       --viewer-border: #d0d7de;
+      --viewer-ribbon-background: #eaf1f8;
+      --viewer-ribbon-header: #dce8f4;
+      --viewer-ribbon-border: #c4d2e0;
       --viewer-focus: #0969da;
       --viewer-link: #0969da;
       --viewer-error: #cf222e;
@@ -528,6 +555,9 @@ export class ViewerApp extends LitElement {
         --viewer-surface: #fff;
         --viewer-surface-hover: #eaeef2;
         --viewer-border: #d0d7de;
+        --viewer-ribbon-background: #eaf1f8;
+        --viewer-ribbon-header: #dce8f4;
+        --viewer-ribbon-border: #c4d2e0;
         --viewer-focus: #0969da;
         --viewer-link: #0969da;
         --viewer-error: #cf222e;
@@ -552,14 +582,10 @@ export class ViewerApp extends LitElement {
 
     .viewer-toolbar {
       box-sizing: border-box;
-      border: 1px solid var(--viewer-border);
+      border: 1px solid var(--viewer-ribbon-border);
       border-radius: 8px;
-      background: var(--viewer-surface);
+      background: var(--viewer-ribbon-background);
       box-shadow: 0 2px 6px var(--viewer-shadow);
-    }
-
-    .legacy-toolbar {
-      display: none;
     }
 
     .ribbon-titlebar {
@@ -569,6 +595,8 @@ export class ViewerApp extends LitElement {
       gap: 1rem;
       min-height: 2.75rem;
       padding: 0.35rem 0.85rem;
+      border-radius: 7px 7px 0 0;
+      background: var(--viewer-ribbon-header);
     }
 
     .ribbon-document {
@@ -586,20 +614,27 @@ export class ViewerApp extends LitElement {
       white-space: nowrap;
     }
 
-    .document-url {
-      display: block;
-      margin-top: 0.1rem;
-      color: var(--viewer-muted);
-      font-size: 0.7rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
     .ribbon-app-name {
       flex: 0 0 auto;
       color: var(--viewer-muted);
       font-size: 0.8rem;
+    }
+
+    .ribbon-branding {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .ribbon-theme-options {
+      gap: 0.25rem;
+      padding: 0;
+    }
+
+    .ribbon-theme-options .theme-radio {
+      width: 1.8rem;
+      height: 1.8rem;
     }
 
     .ribbon-tabs {
@@ -608,20 +643,44 @@ export class ViewerApp extends LitElement {
       gap: 0.25rem;
       min-height: 2.5rem;
       padding: 0 0.65rem;
-      border-top: 1px solid var(--viewer-border);
-      border-bottom: 1px solid var(--viewer-border);
+      border-top: 1px solid var(--viewer-ribbon-border);
+      border-bottom: 1px solid var(--viewer-ribbon-border);
+      background: var(--viewer-ribbon-background);
+    }
+
+    .ribbon-tabs [role="tablist"] {
+      display: flex;
+      flex: 1 1 auto;
+      align-self: stretch;
     }
 
     .ribbon-tab {
       align-self: stretch;
       padding: 0 0.85rem;
       border: 0;
-      border-bottom: 2px solid var(--viewer-focus);
+      border-bottom: 2px solid transparent;
       background: transparent;
       color: var(--viewer-foreground);
       cursor: pointer;
       font: inherit;
       font-size: 0.85rem;
+    }
+
+    .ribbon-tab[aria-selected="true"] {
+      border-bottom-color: var(--viewer-focus);
+      color: var(--viewer-heading);
+      font-weight: 600;
+    }
+
+    .ribbon-tab svg {
+      width: 1rem;
+      height: 1rem;
+      margin-right: 0.25rem;
+      vertical-align: middle;
+    }
+
+    .ribbon-tab.about-tab {
+      margin-left: auto;
     }
 
     .ribbon-tab:focus-visible,
@@ -657,20 +716,84 @@ export class ViewerApp extends LitElement {
     }
 
     .ribbon-content {
-      display: flex;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
       align-items: stretch;
-      gap: 0.75rem;
+      gap: 0.4rem 0.75rem;
       min-height: 6rem;
-      padding: 0.55rem 0.7rem;
+      padding: 0;
+      background: var(--viewer-ribbon-background);
     }
 
     .ribbon-content[hidden] {
       display: none;
     }
 
+    #ribbon-panels[hidden],
+    #ribbon-panels [hidden] {
+      display: none;
+    }
+
+    .file-tab-content,
+    .about-tab-content {
+      display: flex;
+      align-items: flex-start;
+      min-height: 6rem;
+      padding: 0.55rem 0.7rem;
+      background: var(--viewer-ribbon-background);
+    }
+
+    .file-open-command,
+    .about-index-command {
+      position: relative;
+      display: grid;
+      min-width: 5.2rem;
+      min-height: 4.5rem;
+      align-content: center;
+      justify-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--viewer-foreground);
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.75rem;
+      text-align: center;
+    }
+
+    .file-open-command:hover,
+    .about-index-command:hover {
+      border-color: var(--viewer-ribbon-border);
+      background: var(--viewer-surface-hover);
+    }
+
+    .file-open-command:focus-within,
+    .about-index-command:focus-visible {
+      outline: 2px solid var(--viewer-focus);
+      outline-offset: -2px;
+    }
+
+    .file-open-command svg,
+    .about-index-command svg {
+      width: 1.35rem;
+      height: 1.35rem;
+    }
+
+    .file-open-command input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
     .review-commands {
       display: flex;
       flex: 0 0 auto;
+      grid-column: 1;
       align-items: flex-start;
       gap: 0.25rem;
       padding-right: 0.75rem;
@@ -704,6 +827,7 @@ export class ViewerApp extends LitElement {
     }
 
     .review-tool-panel {
+      grid-column: 2;
       flex: 1 1 auto;
       min-width: 0;
       padding: 0.1rem 0.5rem;
@@ -737,90 +861,6 @@ export class ViewerApp extends LitElement {
       color: var(--viewer-foreground);
       font-size: 0.85rem;
       overflow-wrap: anywhere;
-    }
-
-    .document-search {
-      max-width: 38rem;
-      padding-top: 0.15rem;
-    }
-
-    .viewer-menu {
-      position: relative;
-      flex: 0 0 auto;
-    }
-
-    .viewer-menu summary {
-      display: inline-flex;
-      align-items: center;
-      min-height: 2rem;
-      box-sizing: border-box;
-      padding: 0 0.65rem;
-      border: 1px solid var(--viewer-border);
-      border-radius: 6px;
-      background: var(--viewer-surface);
-      color: var(--viewer-foreground);
-      cursor: pointer;
-      list-style: none;
-    }
-
-    .viewer-menu summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .viewer-menu summary:hover,
-    .viewer-menu[open] summary {
-      background: var(--viewer-surface-hover);
-    }
-
-    .viewer-menu summary:focus-visible,
-    .menu-option:focus-visible,
-    .menu-option:focus-within,
-    .theme-radio:focus-within {
-      outline: 2px solid var(--viewer-focus);
-      outline-offset: 2px;
-    }
-
-    .menu-options {
-      position: absolute;
-      top: calc(100% + 0.4rem);
-      right: 0;
-      z-index: 10;
-      width: 15rem;
-      max-width: calc(100vw - 3rem);
-      box-sizing: border-box;
-      overflow: hidden;
-      padding: 0.25rem;
-      border: 1px solid var(--viewer-border);
-      border-radius: 8px;
-      background: var(--viewer-surface);
-      box-shadow: 0 4px 16px var(--viewer-shadow);
-    }
-
-    .menu-option {
-      position: relative;
-      display: block;
-      width: 100%;
-      box-sizing: border-box;
-      padding: 0.7rem 0.8rem;
-      border: 0;
-      background: transparent;
-      color: var(--viewer-foreground);
-      cursor: pointer;
-      font: inherit;
-      text-align: left;
-    }
-
-    .menu-option:hover {
-      background: var(--viewer-surface-hover);
-    }
-
-    .menu-option input {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      cursor: pointer;
     }
 
     .file-error {
@@ -891,10 +931,6 @@ export class ViewerApp extends LitElement {
       border: 1px solid var(--viewer-border);
       border-radius: 8px;
       background: var(--viewer-surface);
-    }
-
-    .document-search {
-      min-width: 0;
     }
 
     .search-label {
@@ -1156,28 +1192,42 @@ export class ViewerApp extends LitElement {
       }
 
       .ribbon-titlebar {
-        gap: 0.5rem;
+        gap: 0.35rem;
         padding: 0.35rem 0.55rem;
       }
 
       .ribbon-app-name {
-        display: none;
+        font-size: 0.7rem;
+      }
+
+      .ribbon-branding {
+        gap: 0.25rem;
+      }
+
+      .ribbon-theme-options {
+        gap: 0.1rem;
+      }
+
+      .ribbon-theme-options .theme-radio {
+        width: 1.55rem;
+        height: 1.55rem;
       }
 
       .ribbon-content {
-        flex-wrap: wrap;
+        grid-template-columns: minmax(0, 1fr);
         gap: 0.5rem;
       }
 
       .review-commands {
+        grid-column: 1;
         width: 100%;
         padding: 0 0 0.4rem;
         border-right: 0;
-        border-bottom: 1px solid var(--viewer-border);
+        border-bottom: 1px solid var(--viewer-ribbon-border);
       }
 
       .review-tool-panel {
-        flex-basis: 100%;
+        grid-column: 1;
         padding: 0;
       }
 
@@ -1230,7 +1280,6 @@ export class ViewerApp extends LitElement {
       this.fileError = `No se pudo leer “${file.name}”.`;
     } finally {
       input.value = "";
-      input.closest("details")?.removeAttribute("open");
     }
   }
 
@@ -1242,71 +1291,61 @@ export class ViewerApp extends LitElement {
     this.documentSizeBytes = getUtf8Size(exampleMarkdown);
     this.documentSizeIsExact = false;
     this.fileError = "";
-    this.renderRoot.querySelector("details")?.removeAttribute("open");
   }
 
-  private renderViewerMenu() {
+  private handleRibbonTabDoubleClick(tab: "file" | "review" | "about"): void {
+    if (this.activeRibbonTab !== tab) {
+      this.activeRibbonTab = tab;
+    }
+
+    this.isRibbonExpanded = !this.isRibbonExpanded;
+  }
+
+  private renderThemeOptions() {
     return html`
-      <details class="viewer-menu">
-        <summary aria-label="Abrir menú de acciones del Viewer">Menú</summary>
-        <div class="menu-options">
-          <label class="menu-option">
-            Abrir archivo
-            <input
-              type="file"
-              accept=".md,.MD,.markdown,.MARKDOWN,text/markdown,text/plain"
-              aria-label="Abrir archivo Markdown"
-              @change=${this.handleFileSelect}
-            />
-          </label>
-          <button class="menu-option" type="button" @click=${this.showExtensionIndex}>
-            Ver índice de la extensión
-          </button>
-          <div class="theme-options" role="radiogroup" aria-label="Tema de lectura">
-            <label class="theme-radio" title="Sistema: seguir la apariencia del sistema operativo">
-              <input
-                type="radio"
-                name="viewer-theme-mode"
-                value="system"
-                aria-label="Sistema"
-                .checked=${this.themeMode === "system"}
-                @change=${this.handleThemeChange}
-              />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="13" rx="2" />
-                <path d="M8 21h8M12 17v4" />
-              </svg>
-            </label>
-            <label class="theme-radio" title="Claro: usar una apariencia clara">
-              <input
-                type="radio"
-                name="viewer-theme-mode"
-                value="light"
-                aria-label="Claro"
-                .checked=${this.themeMode === "light"}
-                @change=${this.handleThemeChange}
-              />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3 1.42-1.42" />
-              </svg>
-            </label>
-            <label class="theme-radio" title="Oscuro: usar una apariencia oscura">
-              <input
-                type="radio"
-                name="viewer-theme-mode"
-                value="dark"
-                aria-label="Oscuro"
-                .checked=${this.themeMode === "dark"}
-                @change=${this.handleThemeChange}
-              />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
-              </svg>
-            </label>
-          </div>
-        </div>
-      </details>
+      <div class="theme-options ribbon-theme-options" role="radiogroup" aria-label="Tema de lectura">
+        <label class="theme-radio" title="Sistema: seguir la apariencia del sistema operativo">
+          <input
+            type="radio"
+            name="viewer-theme-mode"
+            value="system"
+            aria-label="Sistema"
+            .checked=${this.themeMode === "system"}
+            @change=${this.handleThemeChange}
+          />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="13" rx="2" />
+            <path d="M8 21h8M12 17v4" />
+          </svg>
+        </label>
+        <label class="theme-radio" title="Claro: usar una apariencia clara">
+          <input
+            type="radio"
+            name="viewer-theme-mode"
+            value="light"
+            aria-label="Claro"
+            .checked=${this.themeMode === "light"}
+            @change=${this.handleThemeChange}
+          />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42" />
+          </svg>
+        </label>
+        <label class="theme-radio" title="Oscuro: usar una apariencia oscura">
+          <input
+            type="radio"
+            name="viewer-theme-mode"
+            value="dark"
+            aria-label="Oscuro"
+            .checked=${this.themeMode === "dark"}
+            @change=${this.handleThemeChange}
+          />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+          </svg>
+        </label>
+      </div>
     `;
   }
 
@@ -1324,6 +1363,7 @@ export class ViewerApp extends LitElement {
       .body.textContent ?? "";
     const documentWordCount = countWords(renderedText);
     const documentCharacterCount = Array.from(renderedText).length;
+    const displayDocumentName = getDisplayDocumentName(this.documentName, this.documentUrl);
 
     return html`
       ${this.themeError ? html`<p class="file-error" role="alert">${this.themeError}</p>` : ""}
@@ -1331,29 +1371,65 @@ export class ViewerApp extends LitElement {
       <div class="viewer-toolbar">
         <div class="ribbon-titlebar">
           <div class="ribbon-document">
-            <span class="document-name" title=${this.documentName}>${this.documentName}</span>
-            ${this.documentUrl
-              ? html`<span class="document-url" title=${this.documentUrl}>${this.documentUrl}</span>`
-              : ""}
+            <span class="document-name" title=${displayDocumentName}>${displayDocumentName}</span>
           </div>
-          <span class="ribbon-app-name">MD Studio</span>
-          ${this.renderViewerMenu()}
+          <div class="ribbon-branding">
+            <span class="ribbon-app-name">MD Studio</span>
+            ${this.renderThemeOptions()}
+          </div>
         </div>
         <div class="ribbon-tabs">
           <div role="tablist" aria-label="Pestañas de herramientas">
             <button
               class="ribbon-tab"
+              id="file-tab"
+              type="button"
+              role="tab"
+              aria-selected=${String(this.activeRibbonTab === "file")}
+              aria-controls="file-ribbon-content"
+              title="Doble clic para contraer o expandir la barra"
+              @click=${() => {
+                this.activeRibbonTab = "file";
+              }}
+              @dblclick=${() => this.handleRibbonTabDoubleClick("file")}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11l2 2h5.5A1.5 1.5 0 0 1 20 7.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z" />
+                <path d="M4 9h16" />
+              </svg>
+              Archivo
+            </button>
+            <button
+              class="ribbon-tab"
               id="review-tab"
               type="button"
               role="tab"
-              aria-selected="true"
+              aria-selected=${String(this.activeRibbonTab === "review")}
               aria-controls="review-ribbon-content"
+              title="Doble clic para contraer o expandir la barra"
+              @click=${() => {
+                this.activeRibbonTab = "review";
+              }}
+              @dblclick=${() => this.handleRibbonTabDoubleClick("review")}
             >Revisar</button>
+            <button
+              class="ribbon-tab about-tab"
+              id="about-tab"
+              type="button"
+              role="tab"
+              aria-selected=${String(this.activeRibbonTab === "about")}
+              aria-controls="about-ribbon-content"
+              title="Doble clic para contraer o expandir la barra"
+              @click=${() => {
+                this.activeRibbonTab = "about";
+              }}
+              @dblclick=${() => this.handleRibbonTabDoubleClick("about")}
+            >Acerca de</button>
           </div>
           <button
             class="ribbon-toggle"
             type="button"
-            aria-controls="review-ribbon-content"
+            aria-controls="ribbon-panels"
             aria-expanded=${String(this.isRibbonExpanded)}
             aria-label=${this.isRibbonExpanded ? "Contraer barra de herramientas" : "Expandir barra de herramientas"}
             title=${this.isRibbonExpanded ? "Contraer barra de herramientas" : "Expandir barra de herramientas"}
@@ -1368,13 +1444,35 @@ export class ViewerApp extends LitElement {
             </svg>
           </button>
         </div>
-        <div
-          id="review-ribbon-content"
-          class="ribbon-content"
-          role="tabpanel"
-          aria-labelledby="review-tab"
-          ?hidden=${!this.isRibbonExpanded}
-        >
+        <div id="ribbon-panels" ?hidden=${!this.isRibbonExpanded}>
+          <div
+            id="file-ribbon-content"
+            class="file-tab-content"
+            role="tabpanel"
+            aria-labelledby="file-tab"
+            ?hidden=${this.activeRibbonTab !== "file"}
+          >
+            <label class="file-open-command">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11l2 2h5.5A1.5 1.5 0 0 1 20 7.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z" />
+                <path d="M12 10v6m-3-3 3-3 3 3" />
+              </svg>
+              <span>Abrir archivo</span>
+              <input
+                type="file"
+                accept=".md,.MD,.markdown,.MARKDOWN,text/markdown,text/plain"
+                aria-label="Abrir archivo Markdown"
+                @change=${this.handleFileSelect}
+              />
+            </label>
+          </div>
+          <div
+            id="review-ribbon-content"
+            class="ribbon-content"
+            role="tabpanel"
+            aria-labelledby="review-tab"
+            ?hidden=${this.activeRibbonTab !== "review"}
+          >
           <div class="review-commands" aria-label="Herramientas de revisión">
             <button
               class="review-command"
@@ -1482,7 +1580,7 @@ export class ViewerApp extends LitElement {
           >
             <div class="property-item">
               <dt>Nombre</dt>
-              <dd title=${this.documentName}>${this.documentName}</dd>
+              <dd title=${displayDocumentName}>${displayDocumentName}</dd>
             </div>
             <div class="property-item">
               <dt>Tamaño</dt>
@@ -1501,94 +1599,23 @@ export class ViewerApp extends LitElement {
               <dd>${documentWordCount.toLocaleString("es-CO")}</dd>
             </div>
           </dl>
-        </div>
-      </div>
-
-      <div class="legacy-toolbar">
-        <details class="viewer-menu">
-          <summary>Menú</summary>
-          <div class="menu-options">
-            <label class="menu-option">
-              Abrir archivo
-              <input
-                type="file"
-                accept=".md,.MD,.markdown,.MARKDOWN,text/markdown,text/plain"
-                aria-label="Abrir archivo Markdown"
-                @change=${this.handleFileSelect}
-              />
-            </label>
-            <button class="menu-option" type="button" @click=${this.showExtensionIndex}>
-              Ver índice de la extensión
-            </button>
-            <div class="theme-options" role="radiogroup" aria-label="Tema de lectura">
-              <label class="theme-radio" title="Sistema: seguir la apariencia del sistema operativo">
-                <input
-                  type="radio"
-                  name="viewer-theme-mode"
-                  value="system"
-                  aria-label="Sistema"
-                  .checked=${this.themeMode === "system"}
-                  @change=${this.handleThemeChange}
-                />
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect x="3" y="4" width="18" height="13" rx="2" />
-                  <path d="M8 21h8M12 17v4" />
-                </svg>
-              </label>
-              <label class="theme-radio" title="Claro: usar una apariencia clara">
-                <input
-                  type="radio"
-                  name="viewer-theme-mode"
-                  value="light"
-                  aria-label="Claro"
-                  .checked=${this.themeMode === "light"}
-                  @change=${this.handleThemeChange}
-                />
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
-                </svg>
-              </label>
-              <label class="theme-radio" title="Oscuro: usar una apariencia oscura">
-                <input
-                  type="radio"
-                  name="viewer-theme-mode"
-                  value="dark"
-                  aria-label="Oscuro"
-                  .checked=${this.themeMode === "dark"}
-                  @change=${this.handleThemeChange}
-                />
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
-                </svg>
-              </label>
-            </div>
           </div>
-        </details>
+          <div
+            id="about-ribbon-content"
+            class="about-tab-content"
+            role="tabpanel"
+            aria-labelledby="about-tab"
+            ?hidden=${this.activeRibbonTab !== "about"}
+          >
+            <button class="about-index-command" type="button" @click=${this.showExtensionIndex}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 3.5A1.5 1.5 0 0 1 6.5 2H19v18H6.5A1.5 1.5 0 0 1 5 18.5z" />
+                <path d="M5 18.5A1.5 1.5 0 0 1 6.5 17H19M9 7h6m-6 3h6" />
+              </svg>
+              <span>Ver índice de la extensión</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <div class="document-layout">

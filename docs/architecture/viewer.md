@@ -25,14 +25,20 @@ a analizar el Markdown ni infiere encabezados inspeccionando el HTML.
 
 ## Diseño y navegación
 
-- La cinta de herramientas aparece encima del documento. La cabecera muestra el
-  nombre del documento (y la URL cuando el documento proviene de una pestaña);
-  la pestaña Revisar presenta comandos de búsqueda y propiedades. Los futuros
-  comandos se incorporarán en nuevas pestañas.
+- La cinta de herramientas aparece encima del documento. La cabecera muestra
+  únicamente el nombre del archivo y su extensión.
+- Las pestañas son Archivo, Revisar y Acerca de. Archivo contiene la acción para
+  abrir un Markdown; Revisar expone búsqueda y propiedades; Acerca de contiene
+  la acción para mostrar el índice. Los futuros comandos se
+  incorporarán en nuevas pestañas.
+- El selector de tema Claro/Oscuro/Sistema está junto al nombre de MD Studio. El
+  fondo de la cinta usa colores coordinados con el tema seleccionado.
 - La cinta se puede contraer y expandir sin perder el documento ni el estado de
-  las herramientas.
+  las herramientas. El doble clic sobre una pestaña la selecciona y alterna la
+  visibilidad de sus comandos.
 - El panel Propiedades informa nombre, tamaño, caracteres y palabras. Los
-  conteos se calculan sobre el texto renderizado, no sobre la sintaxis Markdown.
+  conteos se calculan sobre el texto renderizado, no sobre la sintaxis Markdown;
+  la ubicación no se repite porque ya está representada por el nombre del archivo.
 - El tamaño corresponde a los bytes originales cuando se abre un archivo local.
   Para el texto extraído de una pestaña se calcula el tamaño UTF-8 disponible y
   se presenta como estimado, no como tamaño del recurso original.
@@ -78,10 +84,12 @@ al formato Markdown.
 Añadir búsqueda literal, sin distinción de mayúsculas, en el texto renderizado
 del documento abierto; resaltar coincidencias y permitir navegar entre ellas.
 Mostrar una cinta superior inspirada en Office web, con el nombre del documento
-en la cabecera y una pestaña Revisar que reúne búsqueda y propiedades. Permitir
-contraer y expandir los comandos de la cinta. Mostrar nombre, tamaño, caracteres
-y palabras en Propiedades; identificar tamaños estimados de pestañas. Mantener
-la TOC a la izquierda con su control hamburguesa. No se incluyen búsqueda entre
-documentos, expresiones regulares ni reemplazo de texto.
+en la cabecera, y pestañas Archivo, Revisar y Acerca de. Archivo permite abrir
+Markdown; Revisar reúne búsqueda y propiedades; Acerca de abre el índice de la
+extensión. Permitir contraer y expandir los comandos con el control de flecha o
+con doble clic sobre una pestaña. Mostrar nombre, tamaño, caracteres y palabras
+en Propiedades, sin repetir la ubicación; identificar tamaños estimados de
+pestañas. Mantener la TOC a la izquierda con su control hamburguesa. No se
+incluyen búsqueda entre documentos, expresiones regulares ni reemplazo de texto.
 
 <!-- MARK: VIEWER-ARCHITECTURE-END -->
