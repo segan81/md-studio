@@ -14,6 +14,8 @@ import {
 const markdownEngine = new MarkdownEngine();
 const searchBlockSelector = "p,h1,h2,h3,h4,h5,h6,li,pre,blockquote,td,th,dt,dd";
 const wordPattern = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
+type RibbonTab = "file" | "review" | "about";
+const ribbonTabs: readonly RibbonTab[] = ["file", "review", "about"];
 const exampleMarkdown = `# MD Studio
 
 Este documento Markdown está siendo procesado por **@md-studio/md-engine** y mostrado en el Viewer.
@@ -107,7 +109,7 @@ export class ViewerApp extends LitElement {
   private isRibbonExpanded = true;
 
   @state()
-  private activeRibbonTab: "file" | "review" | "about" = "review";
+  private activeRibbonTab: RibbonTab = "review";
 
   @state()
   private activeReviewTool: "search" | "properties" | null = null;
@@ -1293,12 +1295,39 @@ export class ViewerApp extends LitElement {
     this.fileError = "";
   }
 
-  private handleRibbonTabDoubleClick(tab: "file" | "review" | "about"): void {
+  private handleRibbonTabDoubleClick(tab: RibbonTab): void {
     if (this.activeRibbonTab !== tab) {
       this.activeRibbonTab = tab;
     }
 
     this.isRibbonExpanded = !this.isRibbonExpanded;
+  }
+
+  private handleRibbonTabKeydown(event: KeyboardEvent, tab: RibbonTab): void {
+    const currentIndex = ribbonTabs.indexOf(tab);
+    let nextIndex: number | undefined;
+
+    switch (event.key) {
+      case "ArrowRight":
+        nextIndex = (currentIndex + 1) % ribbonTabs.length;
+        break;
+      case "ArrowLeft":
+        nextIndex = (currentIndex - 1 + ribbonTabs.length) % ribbonTabs.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = ribbonTabs.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    const nextTab = ribbonTabs[nextIndex];
+    this.activeRibbonTab = nextTab;
+    this.renderRoot.querySelector<HTMLButtonElement>(`#${nextTab}-tab`)?.focus();
   }
 
   private renderThemeOptions() {
@@ -1379,19 +1408,21 @@ export class ViewerApp extends LitElement {
           </div>
         </div>
         <div class="ribbon-tabs">
-          <div role="tablist" aria-label="Pestañas de herramientas">
+          <div role="tablist" aria-label="Pestañas de herramientas" aria-orientation="horizontal">
             <button
               class="ribbon-tab"
               id="file-tab"
               type="button"
               role="tab"
               aria-selected=${String(this.activeRibbonTab === "file")}
+              tabindex=${this.activeRibbonTab === "file" ? "0" : "-1"}
               aria-controls="file-ribbon-content"
               title="Doble clic para contraer o expandir la barra"
               @click=${() => {
                 this.activeRibbonTab = "file";
               }}
               @dblclick=${() => this.handleRibbonTabDoubleClick("file")}
+              @keydown=${(event: KeyboardEvent) => this.handleRibbonTabKeydown(event, "file")}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11l2 2h5.5A1.5 1.5 0 0 1 20 7.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z" />
@@ -1405,12 +1436,14 @@ export class ViewerApp extends LitElement {
               type="button"
               role="tab"
               aria-selected=${String(this.activeRibbonTab === "review")}
+              tabindex=${this.activeRibbonTab === "review" ? "0" : "-1"}
               aria-controls="review-ribbon-content"
               title="Doble clic para contraer o expandir la barra"
               @click=${() => {
                 this.activeRibbonTab = "review";
               }}
               @dblclick=${() => this.handleRibbonTabDoubleClick("review")}
+              @keydown=${(event: KeyboardEvent) => this.handleRibbonTabKeydown(event, "review")}
             >Revisar</button>
             <button
               class="ribbon-tab about-tab"
@@ -1418,12 +1451,14 @@ export class ViewerApp extends LitElement {
               type="button"
               role="tab"
               aria-selected=${String(this.activeRibbonTab === "about")}
+              tabindex=${this.activeRibbonTab === "about" ? "0" : "-1"}
               aria-controls="about-ribbon-content"
               title="Doble clic para contraer o expandir la barra"
               @click=${() => {
                 this.activeRibbonTab = "about";
               }}
               @dblclick=${() => this.handleRibbonTabDoubleClick("about")}
+              @keydown=${(event: KeyboardEvent) => this.handleRibbonTabKeydown(event, "about")}
             >Acerca de</button>
           </div>
           <button

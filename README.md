@@ -49,7 +49,8 @@ La extensión no intercepta automáticamente la navegación a archivos Markdown.
 
 ### Estado de los sprints
 
-- Sprint 06: alcance de implementación cerrado; quedan pendientes pruebas automatizadas específicas del buscador, verificación de accesibilidad y validación manual final en Chrome. Consulta el [registro del Sprint 06](docs/roadmap/sprint-06.md).
+- Sprint 06: alcance de implementación cerrado. Las pruebas, la navegación por teclado y la validación pendiente se registran en [Sprint 07](docs/roadmap/sprint-07.md); consulta también el [registro de Sprint 06](docs/roadmap/sprint-06.md).
+- Sprint 07: en desarrollo; pruebas automatizadas y navegación por teclado completadas. En Edge se verificaron los flujos principales del popup y el Viewer en emulación responsiva a 400 × 595. Siguen pendientes la validación en Chrome, un dispositivo móvil físico y el lector de pantalla. Consulta el [registro de Sprint 07](docs/roadmap/sprint-07.md).
 
 ### Próximas mejoras
 
@@ -254,6 +255,7 @@ pnpm typecheck
 - [Sprint 04](docs/roadmap/sprint-04.md)
 - [Sprint 05](docs/roadmap/sprint-05.md)
 - [Sprint 06](docs/roadmap/sprint-06.md)
+- [Sprint 07](docs/roadmap/sprint-07.md)
 - [Product Backlog](docs/roadmap/backlog.md)
 - [Changelog](docs/roadmap/changelog.md)
 

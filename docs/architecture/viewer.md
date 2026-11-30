@@ -36,6 +36,9 @@ a analizar el Markdown ni infiere encabezados inspeccionando el HTML.
 - La cinta se puede contraer y expandir sin perder el documento ni el estado de
   las herramientas. El doble clic sobre una pestaña la selecciona y alterna la
   visibilidad de sus comandos.
+- Las pestañas de la cinta siguen el patrón de teclado de tabs horizontal:
+  flechas izquierda/derecha para recorrerlas y Home/End para ir a los extremos;
+  solo la pestaña seleccionada participa en el orden de tabulación.
 - El panel Propiedades informa nombre, tamaño, caracteres y palabras. Los
   conteos se calculan sobre el texto renderizado, no sobre la sintaxis Markdown;
   la ubicación no se repite porque ya está representada por el nombre del archivo.
@@ -45,8 +48,10 @@ a analizar el Markdown ni infiere encabezados inspeccionando el HTML.
 - En viewports amplios, la TOC permanece en un panel lateral izquierdo junto al
   artículo. Un botón hamburguesa muestra u oculta la lista de contenidos sin
   ocultar la barra superior.
-- En viewports estrechos, la barra se adapta a varias filas y el panel con la
-  TOC se dispone encima del artículo.
+- En viewports de hasta 900 px, la barra se adapta a varias filas y el panel con
+  la TOC se dispone encima del artículo. La revisión manual en Edge a 400 × 595
+  confirmó el apilado vertical y el desplazamiento de la TOC sin recorte visible;
+  no sustituye una prueba en un dispositivo móvil físico.
 - Cada enlace de TOC identifica el encabezado por su `id` y desplaza el artículo
   hasta ese elemento. La navegación funciona dentro del shadow root del componente.
 - El nivel H1–H6 se conserva en cada elemento y se refleja visualmente mediante
@@ -67,8 +72,11 @@ recalcula junto con el contenido mostrado.
 - La navegación usa un elemento `nav` con nombre accesible y enlaces nativos.
 - El control hamburguesa expone su estado con `aria-expanded` y puede activarse
   con teclado.
+- La lista de pestañas expone selección y panel asociado; se navega con flechas,
+  Home y End manteniendo un único tab stop.
 - El campo de búsqueda, los controles de resultado y el estado de coincidencias
-  tienen nombres accesibles.
+  tienen nombres accesibles; los cambios de resultados se anuncian con una
+  región `aria-live`.
 - El texto visible de cada enlace proviene de los metadatos textuales del motor.
 - Los estados de foco y el contraste se heredan de los tokens del tema del Viewer.
 

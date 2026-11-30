@@ -9,6 +9,7 @@
 - ✅ Sidebar + TOC (Sprint 05)
 - ✅ Temas
 - ✅ Búsqueda en documento + controles integrados de navegación (Sprint 06)
+- Estabilización del Viewer: pruebas, accesibilidad y validación en Chrome (Sprint 07)
 
 ---
 

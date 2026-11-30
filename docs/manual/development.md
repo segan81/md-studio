@@ -111,4 +111,11 @@ Compilación
 - Documentación actualizada
 - Commit siguiendo Conventional Commits
 
+## Comandos de validación
+
+- `pnpm test`: ejecuta las pruebas del motor Markdown y del Viewer.
+- `pnpm --filter chrome-extension test`: ejecuta las pruebas DOM del Viewer.
+- `pnpm --filter chrome-extension typecheck`: verifica los tipos de la extensión.
+- `pnpm build`: construye los paquetes del workspace.
+
 <!-- MARK: DEVELOPMENT-END -->

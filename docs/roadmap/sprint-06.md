@@ -104,6 +104,12 @@ estabilización del Viewer:
 - Completar la prueba manual con la extensión instalada en Chrome, en escritorio
   y móvil.
 
+La estabilización continúa en el [Sprint 07](./sprint-07.md).
+
+En el Sprint 07 ya se añadieron pruebas automatizadas del buscador y
+navegación por teclado en la cinta. La validación manual en Chrome, escritorio
+y móvil, y con lector de pantalla continúa pendiente.
+
 ## Validación
 
 La estimación inicial fue de 6–8 días de desarrollo y pruebas. Quedan por
