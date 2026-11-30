@@ -11,7 +11,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        viewer: "viewer.html"
+        viewer: "viewer.html",
+        popup: "popup.html"
       }
     }
   }

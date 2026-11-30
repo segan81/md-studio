@@ -13,10 +13,15 @@
   },
 
   "action": {
-    "default_title": "MD Studio"
+    "default_title": "MD Studio",
+    "default_popup": "popup.html"
   },
 
-  "permissions": [],
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
 
   "host_permissions": []
 }

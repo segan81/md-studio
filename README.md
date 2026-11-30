@@ -32,17 +32,21 @@ El proyecto está construido sobre una arquitectura modular basada en un motor M
 
 ## ✨ Características
 
-### MVP
+### Funcionalidades disponibles
 
-- ✅ Apertura de archivos `.md`
-- ✅ Renderizado Markdown
-- ✅ Highlight.js
-- ✅ Tabla de contenido (TOC)
-- ✅ Tema claro
-- ✅ Manifest V3
+- ✅ Abrir y compilar archivos `.md` y `.markdown` desde el menú de la extensión.
+- ✅ Compilar automáticamente la pestaña activa al pulsar el icono cuando muestra texto Markdown compatible (`text/plain`, `text/markdown` o `text/x-markdown`).
+- ✅ En otras pestañas, mostrar opciones para abrir el índice, compilar la pestaña o seleccionar un archivo local.
+- ✅ Renderizado Markdown sanitizado y resaltado de código con Highlight.js.
+- ✅ Extensión Chromium con Manifest V3.
+- ✅ Controles de tema **Claro**, **Oscuro** y **Sistema** con iconos; la descripción de cada opción aparece al pasar el cursor.
+- ✅ Barra del Viewer con la URL de origen y el menú, adaptada al tema activo.
 
-### Futuras versiones
+La extensión no intercepta automáticamente la navegación a archivos Markdown. La compilación automática se inicia al pulsar el icono de MD Studio. En archivos `file://`, Chrome puede requerir que se habilite el acceso a URLs de archivo; también se pueden abrir con el selector de archivos de la extensión.
 
+### Próximas mejoras
+
+- Tabla de contenido (TOC).
 - Mermaid
 - KaTeX
 - PlantUML
@@ -50,7 +54,6 @@ El proyecto está construido sobre una arquitectura modular basada en un motor M
 - Exportación PDF
 - Exportación HTML
 - Sistema de Plugins
-- Temas personalizados
 - IA
 
 ---
@@ -247,6 +250,8 @@ pnpm typecheck
 | 0.2.0 | Planeado |
 | 0.5.0 | Planeado |
 | 1.0.0 | Objetivo |
+
+La preferencia de tema se guarda localmente. El modo **Sistema** adapta el Viewer y el popup a la preferencia de apariencia del sistema operativo.
 
 ---
 
